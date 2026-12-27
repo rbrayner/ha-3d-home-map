@@ -1,7 +1,7 @@
 # HA 3D Home Map
 
-A live 3D map of your home for Home Assistant. It can replay the last 7 days, and it never
-contacts a vendor.
+A live 3D floor plan of your home for Home Assistant: a panel and a dashboard card. It can replay the
+last 7 days, and it never contacts a vendor.
 
 ![The demo house, with the energy panel, the sun, and the moon](docs/images/map.jpg)
 
