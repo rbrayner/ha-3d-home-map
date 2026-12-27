@@ -84,6 +84,32 @@ idle_states:
 Write the states as in **Developer tools → States**, in quotes. An unavailable sensor is not lit.
 Without the option, the item itself decides, as in the original.
 
+## `sheer_covers`
+
+A closed curtain of a thin fabric lets a part of the light in. Name its cover, and that part from
+`0.01` to `1`:
+
+```yaml
+type: custom:neonplan3d-card
+sheer_covers:
+  cover.example_curtain: 0.3
+```
+
+By day the fabric is bright, and the sun makes a weak patch on the floor. A cover that is not in
+the list is opaque, as in the original.
+
+For a curtain with a blackout behind it, draw two windows at the same place, each with its own
+cover. The light must pass both:
+
+| Blackout | Curtain | The light in the room |
+|---|---|---|
+| Closed | Open or closed | None |
+| Open | Closed | Weak |
+| Half open | Closed | Weak, only through the open half |
+| Open | Open | All |
+
+The patch of the sun is there only while the sun is on the side of the window.
+
 ## `cleaning`
 
 The color of each floor says how long ago the robot cleaned it. The [guide of the

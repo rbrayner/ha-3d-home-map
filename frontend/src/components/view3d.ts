@@ -118,6 +118,7 @@ const GRID_OFF_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="non
 import { STAGE, type Theme } from "../themes.ts";
 import { allStyles, resolveStyle, setCustomStyles, styleById, styleFromText, type StyleDef } from "../looks.ts";
 import { activeByState, type IdleStates } from "../idle-states.ts";
+import type { SheerCovers } from "../sheer-covers.ts";
 import { cleanedColors, cleaningColors, cleaningEntities, cleaningHours, type CleaningOptions } from "../cleaned.ts";
 import { HEAT_SCALES, heatColor, heatGradient, roomValues, type HeatMode } from "../heatmap.ts";
 import { furnitureName } from "../furniture-names.ts";
@@ -315,6 +316,7 @@ export class Fp3dView3d extends LitElement {
     heatMode: { attribute: false },
     cleaning: { attribute: false },
     idleStates: { attribute: false },
+    sheerCovers: { attribute: false },
     alsoInHistory: { attribute: false },
     theme: { attribute: false },
     themeEvening: { attribute: false },
@@ -471,6 +473,7 @@ export class Fp3dView3d extends LitElement {
   declare cleaning: CleaningOptions | null;
   /** For the sensor at the symbol of an item: its states without work. */
   declare idleStates: IdleStates | null;
+  declare sheerCovers: SheerCovers | null;
   /** Entities that the card shows beside the map: time travel gets their history too. */
   declare alsoInHistory: string[];
   /** Imported furniture packs (a new list rebuilds pack furniture). */
@@ -845,6 +848,7 @@ export class Fp3dView3d extends LitElement {
     this.heatMode = "none";
     this.cleaning = null;
     this.idleStates = null;
+    this.sheerCovers = null;
     this.alsoInHistory = [];
     this.theme = "neon";
     this.clock = null;
@@ -1283,7 +1287,7 @@ export class Fp3dView3d extends LitElement {
     }
     if (changed.has("building") || changed.has("theme") || changed.has("floorThumbs") || changed.has("packs")) this.scheduleThumbs();
     // with symbols only in rooms, opening or closing a room changes which ones show
-    const forced = ["building", "markerMode", "heatMode", "cleaning", "idleStates", "flows", "alerts", "dimmed"].some((k) => changed.has(k)) || (this.markerMode === "room" && changed.has("roomId"));
+    const forced = ["building", "markerMode", "heatMode", "cleaning", "idleStates", "sheerCovers", "flows", "alerts", "dimmed"].some((k) => changed.has(k)) || (this.markerMode === "room" && changed.has("roomId"));
     // time travel: a tick moves the clock even when no replayed state changed – the trail and a camera's
     // detections follow it (one sync per tick at most, and only when they are shown)
     const ticked = this.replayTicked && !!this.replay;
@@ -1509,7 +1513,7 @@ export class Fp3dView3d extends LitElement {
     v.setRoofWindows(roofWindows);
     v.setParked(parkedVehicles(hass, b));
     const types = new Map(b.floors.flatMap((f) => f.openings.map((o) => [o.id, o.type] as const)));
-    const openingStates = new Map([...this.openingLinks!].map(([id, e]) => [id, openingState(hass, e, types.get(id))]));
+    const openingStates = new Map([...this.openingLinks!].map(([id, e]) => [id, { ...openingState(hass, e, types.get(id)), through: (e.cover && this.sheerCovers?.[e.cover]) || undefined }]));
     v.setOpeningStates(openingStates, jump);
     const own = this.alertSrc ? findAlerts(hass, b, this.alertSrc, this.openingLinks!) : [];
     const fromModules = this.alerts && anyModule() ? moduleAlerts(this.sceneHost(hass, b)).map((a) => ({ kind: a.kind, entity: a.entity, roomId: a.roomId, floorId: a.floorId, text: a.text, color: a.color, quiet: !a.roomId })) : [];

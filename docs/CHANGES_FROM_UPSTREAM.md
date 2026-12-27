@@ -107,6 +107,18 @@ for Xiaomi robots. It is our own work, and the map does not need it.
 The card option `idle_states` (`frontend/src/idle-states.ts`) lights the symbol of an item by the
 sensor beside it, now and in time travel. It is in the same files as `cleaning`.
 
+### The light through curtains
+
+The light of the sun, and the light of the lamps at night, pass all of the covers of a window
+(`frontend/src/viewer/window-light.ts`). In the original, two openings at the same place each let
+in their own light. The card option `sheer_covers` (`frontend/src/sheer-covers.ts`) names the
+covers of a thin fabric.
+
+- `frontend/src/viewer/openings.ts`, `frontend/src/viewer/openings.test.ts`: by day, a thin fabric
+  is bright. `frontend/src/viewer/viewer3d.ts` has the patches of light.
+- `frontend/src/card.ts`, `frontend/src/card-config.ts`, `frontend/src/components/view3d.ts`: the
+  option.
+
 ### The energy panel
 
 Our own panel, with the card option `energy_panel`. The code is in `frontend/src/energy-panel.ts`

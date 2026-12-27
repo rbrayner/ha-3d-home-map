@@ -3,6 +3,7 @@ import { test } from "node:test";
 import type { Opening } from "../model.ts";
 import type { OpeningInfo } from "./build.ts";
 import { blindInside, buildOpeningParts, lightCover, sillBoards, stackedOnOpening, tiltLeaf } from "./openings.ts";
+import { setNaturalPalette } from "./palette.ts";
 
 /** A window (or door) on the wall along x from (sx, sz), as the floor builder describes it. */
 function info(id: string, sx: number, width: number, sill: number, top: number, extra: Partial<Opening> & { axis?: [number, number]; exterior?: boolean; sz?: number } = {}): OpeningInfo {
@@ -186,4 +187,37 @@ test("a garage door is the door only: no roller shutter or shutter box in front 
   // a window with a cover still gets its shutter and box
   const w = info("w", 1, 1.2, 0.9, 2.2, { cover: "cover.w" });
   assert.ok(Math.max(...ys(buildOpeningParts([w], new Map([["w", { open: 0, tilt: 0, cover: 1 }]]), 99))) > 2.3);
+});
+
+test("by day a thin fabric is bright only where the light passes the blackout behind it", () => {
+  const curtain = info("curtain", 1, 1.2, 0.9, 2.3);
+  const blackout = info("blackout", 1, 1.2, 0.9, 2.3);
+  curtain.opening.blind_side = "inside";
+  // the brightness of the fabric (red) at each height
+  const fabric = (behind: number, day: number, through = 0.3) => {
+    const states = new Map([["curtain", { open: 0, tilt: 0, cover: 1, through }], ["blackout", { open: 0, tilt: 0, cover: behind }]]);
+    const { blinds, blindTris } = buildOpeningParts([curtain, blackout], states, 99, day);
+    const { start, end } = blindTris.find((t) => t.id === "curtain")!;
+    const [pos, color] = [blinds.getAttribute("position"), blinds.getAttribute("color")];
+    const bright = { low: 0, high: 0 };
+    for (let i = start * 3; i < end * 3; i++) {
+      if (pos.getY(i) < 1) bright.low = color.getX(i);
+      if (pos.getY(i) > 2.2) bright.high = color.getX(i);
+    }
+    return bright;
+  };
+  const dark = { low: 1, high: 1 };
+  assert.deepEqual(fabric(1, 1), dark, "the blackout is closed");
+  assert.deepEqual(fabric(0, 0), dark, "at night");
+  assert.deepEqual(fabric(0, 1, 0), dark, "the fabric is opaque");
+  assert.ok(fabric(0, 1).low > 2 && fabric(0, 1).high > 2, "the blackout is open");
+  assert.ok(fabric(0.5, 1).low > 2 && fabric(0.5, 1).high === 1, "half open: only its lower part");
+  // a natural style draws the dark blind as a grey of 0.38: the light must be brighter than that
+  setNaturalPalette(true);
+  try {
+    assert.deepEqual(fabric(1, 1), dark);
+    assert.ok(fabric(0, 1).low * 0.016 > 0.6);
+  } finally {
+    setNaturalPalette(false);
+  }
 });

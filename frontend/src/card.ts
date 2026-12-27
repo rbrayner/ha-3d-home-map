@@ -16,6 +16,7 @@ import "./components/energy-panel.ts";
 import { energyPanelEntities, energyPanelOptions } from "./energy-panel.ts";
 import { cleaningOptions } from "./cleaned.ts";
 import { idleStates } from "./idle-states.ts";
+import { sheerCovers } from "./sheer-covers.ts";
 import type { HomeAssistant } from "./types.ts";
 import { cardStartView, cardTemplate, effectiveConfig, screenUpright, type CardConfig, type CardControl } from "./card-config.ts";
 import { nightActive, viewOnlyHass } from "./kiosk.ts";
@@ -363,6 +364,7 @@ export class Floorplan3dCard extends LitElement {
     if (config.height !== undefined && !(config.height > 100)) throw new Error("height must be a number of pixels above 100");
     cleaningOptions(config.cleaning);
     idleStates(config.idle_states);
+    sheerCovers(config.sheer_covers);
     energyPanelOptions(config.energy_panel);
     this.yaml = config;
     // the floor plan comes first: the template is looked up in it
@@ -612,6 +614,7 @@ export class Floorplan3dCard extends LitElement {
               .heatMode=${heat}
               .cleaning=${this._config?.cleaning ?? null}
               .idleStates=${this._config?.idle_states ?? null}
+              .sheerCovers=${this._config?.sheer_covers ?? null}
               .moon=${this._config?.moon !== false}
               .alsoInHistory=${energyPanelEntities(this._config?.energy_panel ?? null)}
               .theme=${this._config?.theme ?? "neon"}

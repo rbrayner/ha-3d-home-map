@@ -18,6 +18,7 @@ independent, modified copy, not the official product. If you like the map, suppo
 | [Energy panel](docs/card-options.md#energy_panel): power, use, cost, forecast, phases | Other energy views, some with a key | Your sensors, your currency, your price |
 | [Rooms that the robot vacuum cleaned](docs/robot.md), in colors | No | Yes |
 | [Christmas tree](docs/christmas-tree.md) with lights that blink | In a pack that needs an account | Included |
+| [Light through a thin curtain](docs/card-options.md#sheer_covers), behind it a blackout | Each curtain is opaque | A weak light by day |
 | [The moon](docs/card-options.md#moon) | Right phase, invented place | Right phase, real place, rise and set |
 
 The other Pro functions of the original stay locked here:
@@ -57,7 +58,7 @@ Do you already have NeonPlan 3D? Your plan and your cards stay:
 | Guide | Content |
 |---|---|
 | [Install](docs/install.md) | Check the download, change from the original, go back, update, build |
-| [Card options](docs/card-options.md) | The energy panel, the moon, and the colors of the robot |
+| [Card options](docs/card-options.md) | The energy panel, the moon, thin curtains, and the colors of the robot |
 | [Time travel](docs/time-travel.md) | Use it, the days of the recorder, the time zone |
 | [Robot vacuum](docs/robot.md) | Requirements, steps, another brand |
 | [Christmas tree](docs/christmas-tree.md) | Put it in the plan, link its outlet |

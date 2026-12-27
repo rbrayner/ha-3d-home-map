@@ -4,6 +4,15 @@ A version has two parts: the version of the original, then ours. `4.3.1+home.2` 
 release from NeonPlan 3D 4.3.1. [The changelog of the original](docs/upstream/CHANGELOG.md)
 has the changes before ours.
 
+## 4.3.1+home.2
+
+- A closed curtain of a thin fabric lets a part of the light in, with the new option
+  [`sheer_covers`](https://github.com/rbrayner/ha-3d-home-map/blob/main/docs/card-options.md#sheer_covers).
+- A curtain and a blackout at the same place are one window: a closed blackout now stops the sun,
+  also when the curtain is open.
+
+`robot_room.zip` has no change.
+
 ## 4.3.1+home.1
 
 The first release, from NeonPlan 3D 4.3.1 by Mastershort. Tested with Home Assistant 2026.12.2.

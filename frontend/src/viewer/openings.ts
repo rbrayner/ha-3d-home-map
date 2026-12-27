@@ -8,7 +8,8 @@ import { sidelightLayout, isFrontDoor, openingStyle } from "../model.ts";
 import type { OpeningInfo } from "./build.ts";
 import type { Opening } from "../model.ts";
 import { ALWAYS, GeoBuffer, shade } from "./geo.ts";
-import { palette } from "./palette.ts";
+import { naturalPalette, palette } from "./palette.ts";
+import { lightBands, windowPlaces } from "./window-light.ts";
 
 /** Colours of the parts: neon, or natural materials while a homely style is on. */
 const OP = palette({ FRAME: 0x1f3052, FRAME_TOP: 0x2a4270, SASH: 0x22375f, SILL: 0x1c2a47, BLIND_BOX: 0x16223a, LEAF: 0x1c2c4d, LEAF_TOP: 0x27406b, LEAF_FRONT: 0x111a30, LEAF_FRONT_TOP: 0x1c2a47, HANDLE: 0x5b7cff, HANDLE_TOP: 0x8aa2ff, GLASS: shade(0x37e0ff, 0.08) }, { FRAME: 0xf3f3f1, FRAME_TOP: 0xfbfbfa, SASH: 0xeeeeec, SILL: 0xe3dfd7, BLIND_BOX: 0xdedbd5, LEAF: 0xf3f1ec, LEAF_TOP: 0xfbfaf7, LEAF_FRONT: 0x464b53, LEAF_FRONT_TOP: 0x585e67, HANDLE: 0x9da3ab, HANDLE_TOP: 0xbcc2c9, GLASS: new Color(0xb9d6e6) });
@@ -26,6 +27,8 @@ export interface OpeningState {
   cover: number | null;
   /** A venetian blind or Raffstore: how far its slats stand open (1 = level, 0 = shut); null or missing: a plain blind. */
   slats?: number | null;
+  /** A thin fabric: the part of the light that it lets in while it is closed. Missing: opaque. */
+  through?: number;
   /** A sensor reports the state (contact, tilt sensor or cover); without one "closed" is a guess. */
   sensed?: boolean;
   /** The door's smart lock is unlocked: the leaf's free edge glows softly (#682). */
@@ -241,7 +244,38 @@ function boardsOf(info: OpeningInfo, infos: readonly OpeningInfo[], frames: GeoB
   if (boards.outside) splitBox(frames, tf, -0.03, W + 0.03, -info.faceOut - 0.06, mid - fd, S - 0.04, S - 0.02, new Color(OP.SILL), top, cut, bucket);
 }
 
-export function buildOpeningParts(infos: readonly OpeningInfo[], states: ReadonlyMap<string, OpeningState>, cut: number): OpeningParts {
+/** How much brighter a thin fabric is with the daylight behind it (red, green, blue). */
+const FABRIC_GLOW = [16, 11, 5] as const;
+
+/** The colour of the blind texture (#223556, linear). The natural styles draw it as this grey. */
+const BLIND = [0.016, 0.036, 0.093] as const;
+const NATURAL_GREY = 0.38;
+/** The same glow in the natural styles: from that grey to a warm white. */
+const NATURAL_GLOW = [1.2, 1.12, 0.95] as const;
+
+/** The colour of a thin fabric with this much light behind it (0 = none), as a factor of the blind texture. */
+function fabricColor(light: number): Color {
+  if (light <= 0) return new Color(0xffffff);
+  const [r, g, b] = naturalPalette() ? BLIND.map((c, i) => (NATURAL_GREY + NATURAL_GLOW[i] * light) / c) : FABRIC_GLOW.map((c) => 1 + c * light);
+  return new Color(r, g, b);
+}
+
+/** A cover with its colour. By day, a thin fabric is bright where the daylight reaches it past the covers behind it. */
+function fabric(buf: GeoBuffer, tf: Tf, x0: number, x1: number, n: number, y0: number, y1: number, st: OpeningState, behind: readonly OpeningState[], [S, T]: [number, number], day: number, cut: number, bucket: number, vScale = 0): void {
+  const white = new Color(0xffffff);
+  if (!st.through || day <= 0) return panel(buf, tf, x0, x1, n, y0, y1, white, cut, bucket, vScale);
+  const lit = lightBands(behind).map((b) => ({ from: S + b.from * (T - S), to: S + b.to * (T - S), light: b.light }));
+  const ends = [...new Set([y0, y1, ...lit.flatMap((b) => [b.from, b.to]).filter((y) => y > y0 && y < y1)])].sort((a, b) => a - b);
+  ends.slice(1).forEach((to, i) => {
+    const mid = (ends[i] + to) / 2;
+    const k = (lit.find((b) => mid > b.from && mid < b.to)?.light ?? 0) * st.through! * day;
+    panel(buf, tf, x0, x1, n, ends[i], to, fabricColor(k), cut, bucket, vScale);
+  });
+}
+
+/** `day`: the daylight outside, 0 (night) to 1. It only changes a thin fabric. */
+export function buildOpeningParts(infos: readonly OpeningInfo[], states: ReadonlyMap<string, OpeningState>, cut: number, day = 0): OpeningParts {
+  const places = new Map(windowPlaces(infos).flatMap((place) => place.map((info) => [info, place] as const)));
   const frames = new GeoBuffer();
   const glass = new GeoBuffer();
   const blinds = new GeoBuffer(true);
@@ -255,6 +289,7 @@ export function buildOpeningParts(infos: readonly OpeningInfo[], states: Readonl
     const gStart = glass.count;
     const bStart = blinds.count;
     const st = states.get(info.opening.id) ?? CLOSED;
+    const behind = places.get(info)!.filter((other) => other !== info).map((other) => states.get(other.opening.id) ?? CLOSED);
     const W = info.width;
     const { sill: S, top: T, bucket } = info;
     // local frame: x from the opening start along the wall, n from the wall axis towards the room
@@ -521,7 +556,7 @@ export function buildOpeningParts(infos: readonly OpeningInfo[], states: Readonl
       if (closed > 0.01) {
         const bottom = T - closed * (T - S);
         if (typeof st.slats === "number" && st.slats > 0.04) slatStrips(blinds, tf, 0, W, face + 0.04, bottom, T, st.slats, new Color(0xffffff), cut, bucket, -1);
-        else panel(blinds, tf, -0.02, W + 0.02, face + 0.03, bottom, T, new Color(0xffffff), cut, bucket);
+        else fabric(blinds, tf, -0.02, W + 0.02, face + 0.03, bottom, T, st, behind, [S, T], day, cut, bucket);
         splitBox(frames, tf, -0.02, W + 0.02, face + 0.02, face + 0.045, bottom, bottom + 0.025, new Color(OP.BLIND_BOX), frameTop, cut, bucket);
       }
     } else if (st.cover !== null) {
@@ -533,7 +568,7 @@ export function buildOpeningParts(infos: readonly OpeningInfo[], states: Readonl
         const bottom = T - closed * (T - S);
         // a venetian blind shows its slats while they stand open; shut it looks like the roller shutter
         if (typeof st.slats === "number" && st.slats > 0.04) slatStrips(blinds, tf, 0, W, out - 0.07, bottom, T, st.slats, new Color(0xffffff), cut, bucket);
-        else panel(blinds, tf, 0, W, out - 0.07, bottom, T, new Color(0xffffff), cut, bucket, 0.045);
+        else fabric(blinds, tf, 0, W, out - 0.07, bottom, T, st, behind, [S, T], day, cut, bucket, 0.045);
       }
     }
     frameTris.push({ id: info.opening.id, start: fStart, end: frames.count });

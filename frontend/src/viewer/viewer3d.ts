@@ -15,7 +15,7 @@ import { placeWallPlate } from "../geometry/walls.ts";
 import { buildEarth } from "./earth.ts";
 import { clampIntoRoom } from "../geometry/snap.ts";
 import { activeSections, dormerRise, roofRider, roofUnderAt, sectionAbove, sectionCutsBelow } from "../roof-sections.ts";
-import { buildFloorGeometry, SLAB, stairHoleParts, type FloorGeometry } from "./build.ts";
+import { buildFloorGeometry, SLAB, stairHoleParts, type FloorGeometry, type OpeningInfo } from "./build.ts";
 import { OrbitControls, type OrbitView } from "./controls.ts";
 import { makeFoldable, type FoldMasks } from "./fold.ts";
 import { CameraProjections, PROJECTION_LAYER, type ProjectionSurface, type ProjectorPose } from "./projection.ts";
@@ -64,10 +64,11 @@ import { hexColor, setNaturalPalette } from "./palette.ts";
 export type { Theme } from "./theme.ts";
 import { ALWAYS, DEG, GeoBuffer, LineBuffer, pushPrism, triangulate } from "./geo.ts";
 import { buildLightSurface, lightColors, roomIndexAt, shadowed, spillLength, windowCast, type LightKind, type LightSource, type LightSurface, zoneOf } from "./lighting.ts";
-import { buildOpeningParts, CLOSED, lightCover, type OpeningState } from "./openings.ts";
+import { buildOpeningParts, CLOSED, type OpeningState } from "./openings.ts";
+import { lightBands, meanLight, windowPlaces } from "./window-light.ts";
 import { circlePath, cleaningPath, crossesOutline, stepRobot, type RobotInfo, type RobotMotion } from "./robot.ts";
 import { decorDelay, lowEndDevice, petDelay, SLOW_KEY, SLOW_SAMPLES, SLOW_WARMUP_MS, slowFrames } from "./pace.ts";
-import { SkyLayer } from "./sky.ts";
+import { dayLight, SkyLayer } from "./sky.ts";
 
 export type { RobotInfo } from "./robot.ts";
 
@@ -487,6 +488,8 @@ interface FloorView {
   /** Sunlight falling through the windows onto the floor. */
   sunMesh: Mesh;
   sunSig: string;
+  /** The daylight that its thin fabrics are drawn with. */
+  fabricDay?: number;
   /** At night: the light of lit rooms falling out of their windows onto the ground in front. */
   spillMesh: Mesh;
   spillSig: string;
@@ -2337,7 +2340,7 @@ export class FloorplanViewer {
     // follows the real brightness – a lamp at 1 % lit the whole terrace in its colour (#954)
     const cast = (level: number) => Math.pow(Math.max(0, (level - 0.2) / 0.8), 2);
     const lamps = ground ? sources.filter((l) => cast(l.level) > 0.02) : [];
-    const covers = [...fv.openings.values()].map((o) => lightCover(o).toFixed(1)).join(",");
+    const covers = lightKey(fv, 1);
     const sig = lamps.length ? `${night.toFixed(2)}|${lamps.map((l) => `${l.room}:${l.x.toFixed(2)},${l.y.toFixed(2)},${l.z.toFixed(2)},${l.level.toFixed(2)},${l.color.map((c) => c.toFixed(2)).join("/")}`).join(";")}|${covers}|${fv.lightSurface ? 1 : 0}` : "";
     if (sig === fv.spillSig) return;
     fv.spillSig = sig;
@@ -2353,13 +2356,13 @@ export class FloorplanViewer {
       };
       const MAX_OUT = 5;
       const cols: [number, number][] = [[0, 0], [0.18, 1], [0.82, 1], [1, 0]];
-      for (const info of fv.geo.openings) {
+      for (const place of windowPlaces(fv.geo.openings)) {
+        const info = place[0];
         if (info.opening.type !== "window" || !info.exterior) continue;
         const ri = fv.floor.rooms.findIndex((r) => r.id === info.opening.room_id);
         if (ri < 0) continue;
         const zone = zoneOf(fv.lightZones, ri);
-        const st = fv.openings.get(info.opening.id);
-        const open = 1 - lightCover(st);
+        const open = meanLight(bandsOf(fv, place));
         const height = info.top - info.sill;
         if (open < 0.05 || height < 0.1) continue;
         const out: [number, number] = [-info.toRoom[0], -info.toRoom[1]];
@@ -4000,7 +4003,7 @@ export class FloorplanViewer {
         // nothing to do for an opening that rests at its target (the usual case)
         const near = (a: number | null | undefined, b: number | null | undefined) => (a ?? null) === (b ?? null) || (typeof a === "number" && typeof b === "number" && Math.abs(a - b) < 0.003);
         if (near(target.open, cur.open) && near(target.open2 ?? 0, cur.open2 ?? 0) && near(target.tilt, cur.tilt) && near(target.tilt2 ?? 0, cur.tilt2 ?? 0) && near(target.cover, cur.cover) && near(target.slats, cur.slats) && !!target.sensed === !!cur.sensed && !!target.unlocked === !!cur.unlocked) continue;
-        const next = { ...cur, open2: cur.open2 ?? 0, tilt2: cur.tilt2 ?? 0, sensed: target.sensed, unlocked: target.unlocked };
+        const next = { ...cur, open2: cur.open2 ?? 0, tilt2: cur.tilt2 ?? 0, sensed: target.sensed, unlocked: target.unlocked, through: target.through };
         let busy = false;
         for (const key of ["open", "open2", "tilt", "tilt2"] as const) {
           const to = target[key] ?? 0;
@@ -4155,6 +4158,7 @@ export class FloorplanViewer {
    */
   private buildSun(fv: FloorView): void {
     this.usePalette();
+    if (fv.fabricDay !== this.fabricDay() && [...fv.openings.values()].some((o) => o.through)) this.buildOpenings(fv);
     // the patches of sunlight can be switched off in the settings (#266)
     const sun = this.building?.settings.sun_patches === false ? null : this.sun;
     const north = (this.building?.settings.north ?? 0) * DEG;
@@ -4162,7 +4166,7 @@ export class FloorplanViewer {
     const cloud = this.weather?.cloud ?? 0;
     // rooms joined without a wall share the sunlight too: the zones belong to the patch's signature
     const zones = lightZonesOf(fv.floor, fv.geo.openRooms);
-    const sig = sun ? `${sun.elevation.toFixed(1)},${sun.azimuth.toFixed(1)},${north},${cloud.toFixed(2)},${[...fv.openings.values()].map((o) => lightCover(o).toFixed(2)).join(",")},${zones.join(".")},${this.roofWindowsKey},${JSON.stringify(this.building?.settings.roof?.windows ?? [])}` : "";
+    const sig = sun ? `${sun.elevation.toFixed(1)},${sun.azimuth.toFixed(1)},${north},${cloud.toFixed(2)},${lightKey(fv, 2)},${zones.join(".")},${this.roofWindowsKey},${JSON.stringify(this.building?.settings.roof?.windows ?? [])}` : "";
     if (sig === fv.sunSig) return;
     fv.sunSig = sig;
     const buf = new GeoBuffer();
@@ -4173,20 +4177,17 @@ export class FloorplanViewer {
       // horizontal direction towards the sun in plan coordinates (x right, z down, "up" = -z)
       const toSun: [number, number] = [Math.sin(north + az), -Math.cos(north + az)];
       const reach = 1 / Math.tan(el);
-      // a window twice in the plan (a generated plan, #819) would light its patch twice
-      const seen = new Set<string>();
-      for (const info of fv.geo.openings) {
+      // openings at the same place are one window: the light must pass all of its blinds and curtains
+      for (const place of windowPlaces(fv.geo.openings)) for (const band of bandsOf(fv, place)) {
+        const info = place[0];
         if (info.opening.type !== "window" || !info.exterior || !(info.width > 0.05)) continue;
         const out: [number, number] = [-info.toRoom[0], -info.toRoom[1]];
         const facing = out[0] * toSun[0] + out[1] * toSun[1];
         if (facing < 0.05) continue;
-        const st = fv.openings.get(info.opening.id);
-        const sill = Math.max(0, info.sill);
-        const top = info.top - lightCover(st) * (info.top - sill);
+        const foot = Math.max(0, info.sill);
+        const sill = foot + band.from * (info.top - foot);
+        const top = foot + band.to * (info.top - foot);
         if (top - sill < 0.05) continue;
-        const key = [info.start, info.axis, info.width, sill, top].join();
-        if (seen.has(key)) continue;
-        seen.add(key);
         const dist = (y: number) => Math.min(7, y * reach);
         const at = (s: number, y: number) => {
           const d = dist(y);
@@ -4198,7 +4199,7 @@ export class FloorplanViewer {
         };
         // the blending adds the patch after the screen's colour conversion: a warmer, fainter colour stays sunlight on
         // the dark floor instead of a grey block (#819), and the edges fade out
-        const k = 0.085 * day * Math.min(1, facing * 1.5);
+        const k = 0.085 * day * Math.min(1, facing * 1.5) * band.light;
         const near = new Color(1 * k, 0.72 * k, 0.36 * k);
         const far = near.clone().multiplyScalar(0.5);
         const len = dist(top) - dist(sill);
@@ -5070,9 +5071,15 @@ export class FloorplanViewer {
     }
   }
 
+  /** The daylight behind a thin fabric, in steps: a new step draws it again. */
+  private fabricDay(): number {
+    return Math.round(dayLight(this.sun?.elevation ?? null) * (1 - 0.6 * (this.weather?.cloud ?? 0)) * 10) / 10;
+  }
+
   private buildOpenings(fv: FloorView): void {
     this.usePalette();
-    const parts = this.dual(() => buildOpeningParts(fv.geo.openings, fv.openings, Math.min(fv.floor.cut_height, fv.floor.height)));
+    const parts = this.dual(() => buildOpeningParts(fv.geo.openings, fv.openings, Math.min(fv.floor.cut_height, fv.floor.height), this.fabricDay()));
+    fv.fabricDay = this.fabricDay();
     fv.frameTris = parts.frameTris;
     fv.glassTris = parts.glassTris;
     fv.blindTris = parts.blindTris;
@@ -7116,6 +7123,12 @@ function makeBlindTexture(): CanvasTexture {
   tex.colorSpace = SRGBColorSpace;
   return tex;
 }
+
+/** The bands of light of a window, behind all of its covers. */
+const bandsOf = (fv: FloorView, place: readonly OpeningInfo[]) => lightBands(place.map((info) => fv.openings.get(info.opening.id) ?? CLOSED));
+
+/** What the light through the windows of a floor depends on. */
+const lightKey = (fv: FloorView, digits: number) => [...fv.openings.values()].map((o) => [o.cover ?? 0, o.slats ?? 0, o.through ?? 0].map((n) => n.toFixed(digits)).join("/")).join(",");
 
 function flowKey(f: FlowPiece): string {
   const r = (n: number) => Math.round(n * 100);
