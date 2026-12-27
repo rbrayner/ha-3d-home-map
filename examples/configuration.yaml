@@ -1,0 +1,21 @@
+# The parts of configuration.yaml that this project can use. All names are invented.
+
+# Time travel needs the past of 7 days (docs/time-travel.md).
+recorder:
+  purge_keep_days: 10
+
+# Only for a Xiaomi robot (docs/robot.md).
+sensor:
+  - platform: robot_room
+    name: Robot room
+    unique_id: robot_room
+    map_entity: image.example_robot_map
+    vacuum_entity: vacuum.example_robot
+    labels:
+      Room 1: Living room
+
+select:
+  - platform: robot_room
+    name: Robot cleanings
+    unique_id: robot_cleanings
+    vacuum_entity: vacuum.example_robot

@@ -1,0 +1,37 @@
+name: Problem
+description: Something in this project does not work.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This page is public.** Do not add private data: no plan or picture of your home, no
+        names of persons, rooms, or entities, no address, no host name, and no key. Use
+        invented names. Read each log before you paste it.
+
+        Report a problem here, not to the author of NeonPlan 3D.
+  - type: input
+    id: version
+    attributes:
+      label: Version of this project
+    validations:
+      required: true
+  - type: input
+    id: ha
+    attributes:
+      label: Version of Home Assistant, and your browser
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What did you do, what did you expect, and what happened?
+      description: If you can, do it again with the demo house (docs/install.md).
+    validations:
+      required: true
+  - type: checkboxes
+    id: private
+    attributes:
+      label: Private data
+      options:
+        - label: I read my text, and it has no private data.
+          required: true

@@ -1,0 +1,101 @@
+# Card options of this project
+
+The card is `custom:neonplan3d-card`. The [manual of the original](upstream/manual.md#8-the-dashboard-card)
+explains its other options. The options on this page are only in this project, except time
+travel, which has [its own guide](time-travel.md). Write them in the YAML editor of the card:
+the visual editor does not have them.
+
+A wrong option shows an error that names it. All names in the examples are invented.
+
+## `energy_panel`
+
+A panel with the use and the cost of energy. It only reads. No sensor has a default: give the
+ones that you have. Only `power` is necessary, and a value without a sensor is not in the panel.
+
+```yaml
+type: custom:neonplan3d-card
+energy_panel:
+  power: sensor.example_power
+  today: sensor.example_energy_today
+  month: sensor.example_energy_month
+  forecast: sensor.example_bill_forecast
+  compare: sensor.example_change_from_last_month
+  phases:
+    - sensor.example_phase_1
+    - sensor.example_phase_2
+    - sensor.example_phase_3
+  currency: EUR
+  price: 0.32
+  navigate: /energy
+```
+
+| Option | Value |
+|---|---|
+| `power` | The power now, in W or kW. With `state_class: measurement`, the panel also has the curve and the peak of the day. |
+| `today`, `month` | The energy of today and of this month, in Wh, kWh, or MWh |
+| `cost_today`, `cost_month` | The cost, if you have a sensor for it. It has priority over `price`. |
+| `price` | The price of 1 kWh: a number, or a sensor. The cost is the energy times the price. |
+| `currency` | The code of the currency, such as `EUR`, `USD`, or `BRL`. Default: the currency of Home Assistant. |
+| `forecast` | The forecast of the bill, or of the energy of the month |
+| `compare` | The difference from the last month. The panel shows its sign. |
+| `phases` | The power of each phase. The longest bar is the largest one. |
+| `navigate` | A page of Home Assistant that a tap on the panel opens |
+
+- `price` is one price. If your price changes in the day, or has a fixed part, use
+  `cost_today` and `cost_month`.
+- If a sensor is not available, its value is not in the panel. The panel never uses another one.
+- In time travel, the panel has the values of that moment.
+- On a card narrower than 700 px, the panel starts with only the power. Tap it to open it. The
+  phone view of the card does not have it.
+
+## `moon`
+
+The moon is at its real place over the house, in its phase. A silver line is its way, from its
+rise to its set. While it is below the horizon, the moon is faint and under the house, and the
+line is its next way.
+
+![The moon after its rise](images/moon.jpg)
+
+The map calculates this from the date and the location of your home in Home Assistant. It asks
+no other host. The error is less than half a degree. Near the poles, the moon can have no rise
+or no set for days. In time travel, the moon is where it was.
+
+```yaml
+type: custom:neonplan3d-card
+moon: false
+```
+
+`moon: false` hides it (default: `true`). The setting of the plan that hides the arc of the sun
+also hides the moon.
+
+## `cleaning`
+
+The color of each floor says how long ago the robot cleaned it. The [guide of the
+robot](robot.md) has the steps.
+
+```yaml
+type: custom:neonplan3d-card
+controls: [walls, temperature, cleaning]
+cleaning:
+  sensor: sensor.example_robot_room
+  vacuum: vacuum.example_robot
+  hours: 24
+  rooms:
+    Living room: [Lounge, Hallway]
+  colors:
+    now: "#f21aff"
+    fresh: "#4de680"
+    middle: "#ffd94d"
+    old: "#ff4040"
+```
+
+| Option | Value |
+|---|---|
+| `sensor` | Necessary. The room where the robot is, with the attribute `cleaned`. |
+| `vacuum` | The robot. With it, the room of the current cleaning has its own color. |
+| `hours` | After this time, a room has no color. Default: `24`. |
+| `rooms` | A room of the map, and the names that the robot uses for it. A room with the same name in both does not need this. |
+| `colors` | `now`, `fresh`, `middle` (half of the time), and `old` (all of the time), as `"#rrggbb"` |
+
+`cleaning` in `controls` shows the button. To start the card with the colors, set
+`heatmap: cleaning`.

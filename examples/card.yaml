@@ -1,0 +1,31 @@
+# Each option of this project in one card. All names are invented: use your own entities.
+type: custom:neonplan3d-card
+height: 600
+controls: [walls, temperature, cleaning]
+
+# docs/time-travel.md
+time_travel: true
+time_travel_range: 7d
+time_travel_speed: 360
+
+# docs/card-options.md
+moon: true
+energy_panel:
+  power: sensor.example_power
+  today: sensor.example_energy_today
+  month: sensor.example_energy_month
+  forecast: sensor.example_bill_forecast
+  compare: sensor.example_change_from_last_month
+  phases: [sensor.example_phase_1, sensor.example_phase_2, sensor.example_phase_3]
+  currency: EUR
+  # A number, or a sensor such as sensor.example_price.
+  price: 0.32
+  navigate: /energy
+
+# docs/robot.md
+cleaning:
+  sensor: sensor.robot_room
+  vacuum: vacuum.example_robot
+  hours: 24
+  rooms:
+    Living room: [Lounge, Hallway]

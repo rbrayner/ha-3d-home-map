@@ -58,6 +58,24 @@ Use only the demo house, or invented data such as `light.example`. Never make
   analytics, a remote font, a CDN, or an update check.
 - `just network` must pass. Never weaken it.
 
+## Work
+
+- `just setup` one time after the clone, then `just ci` before each push. `just --list` shows
+  each check. The checks of GitHub Actions are the same recipes.
+- Run `just build` before `just test-browser` and `just test-python`: they read the built files.
+
+| Path | Content |
+|---|---|
+| `custom_components/neonplan3d/` | The integration, from the original |
+| `frontend/src/` | The map, the editor, and the card. `cleaned.ts`, `energy-panel.ts`, `moon-path.ts`, `viewer/christmas-tree.ts`, and `viewer/moon-fx.ts` are ours. |
+| `robot/custom_components/robot_room/` | The component for a Xiaomi robot, ours |
+| `preview/` | The demo house: the only house in this repo |
+| `docs/upstream/` | The documents of the original. Do not change them. |
+
+- An option of ours is a parameter of the card or of the component. Never put an entity, a
+  room, a currency, or a price in the code.
+- An example in `README.md`, `docs/`, or `examples/` has a test: `tests/test_examples.py`.
+
 ## Rules
 
 - All code, comments, names, commits, and documents are in English.
