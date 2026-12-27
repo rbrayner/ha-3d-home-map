@@ -2,6 +2,7 @@
 
 import type { EnergyPanelOptions } from "./energy-panel.ts";
 import type { CleaningOptions } from "./cleaned.ts";
+import type { IdleStates } from "./idle-states.ts";
 import type { PhonePlace } from "./phone.ts";
 import type { Building, CardTemplate, StartView } from "./model.ts";
 import type { Quality, WallMode } from "./viewer/viewer3d.ts";
@@ -82,6 +83,8 @@ export interface CardConfig {
   moon?: boolean;
   /** The rooms that a robot vacuum cleaned, for the mode "cleaning" (docs/robot.md). */
   cleaning?: CleaningOptions;
+  /** For the sensor at the symbol of an item: its states without work. In each other state the symbol is lit. */
+  idle_states?: IdleStates;
   /** The use and the cost of energy, on the map (docs/card-options.md). */
   energy_panel?: EnergyPanelOptions;
   /**

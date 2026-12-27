@@ -3,7 +3,7 @@ name: Security
 # The code does not change between two daily runs, but the lists of known problems do.
 on:
   push:
-    branches: [main]
+    branches-ignore: ["dependabot/**"] # they have a pull request
   pull_request:
   schedule:
     - cron: "17 6 * * *"

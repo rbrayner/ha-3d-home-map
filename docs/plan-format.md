@@ -1,7 +1,5 @@
 # NeonPlan 3D import format
 
-*Deutsch weiter unten.*
-
 The **import page** – <https://neonplan3d.mastershort.de/import/> – turns plans from other programs into a NeonPlan 3D plan. It reads Sweet Home 3D (`.sh3d`), iPhone/iPad LiDAR scans (RoomPlan JSON), CAD drawings (`.dxf`), 3D models (`.glb`, `.gltf`, `.obj`, `.stl`), Floorplanner exports, Valetudo robot vacuum maps – and the simple format described here. Everything runs in your browser; the file is uploaded nowhere. The result is a NeonPlan file you load in the editor under **Backup → Import …**.
 
 The simple format is meant for anyone who writes a plan by hand, with a script or with an AI (see [ai-import.md](ai-import.md)): you describe rooms, doors and windows by plain coordinates, and the import page places everything properly (doors and windows on their walls, rooms joined, furniture mapped).
@@ -54,19 +52,3 @@ Built-in furniture kinds: `sofa`, `sofa_l`, `sofa_u`, `armchair`, `stool`, `coff
 - A door between two rooms is listed once.
 - The import page shows a preview and tells you what it had to leave out (a door that lies on no room edge, a room with too few corners).
 - A complete NeonPlan plan (an export from the editor, or one an AI wrote in that format) can be checked and repaired on the import page too.
-
----
-
-# NeonPlan-3D-Importformat
-
-Die **Import-Seite** – <https://neonplan3d.mastershort.de/import/> – macht aus Plänen anderer Programme einen NeonPlan-3D-Plan: Sweet Home 3D (`.sh3d`), iPhone-/iPad-LiDAR-Scans (RoomPlan-JSON), CAD-Zeichnungen (`.dxf`), 3D-Modelle (`.glb`, `.gltf`, `.obj`, `.stl`), Floorplanner-Exporte, Valetudo-Saugroboterkarten – und das hier beschriebene einfache Format. Alles läuft im Browser, die Datei wird nirgendwohin hochgeladen. Das Ergebnis lädst du im Editor unter **Sicherung → Importieren …**.
-
-Das einfache Format ist für alle, die einen Plan von Hand, mit einem Skript oder mit einer KI schreiben (siehe [ai-import.md](ai-import.md)). Aufbau wie oben:
-
-- `units`: `"m"` (Standard), `"cm"` oder `"mm"`.
-- `rooms_at`: `"centre"` (Standard) = Raumumrisse auf der **Wandmitte**, Nachbarräume teilen sich die Kante; `"inner"` = an den **Innenkanten** gemessen, Räume im Wandabstand werden zusammengeführt.
-- `floors[]`: von unten nach oben; `elevation` = Höhe über dem Erdgeschoss (Keller negativ), `height` = Geschosshöhe.
-- `rooms[]`: `name` und `points` als `[x, z]`-Ecken der Reihe nach; **x** nach rechts, **z** im Plan nach unten.
-- `walls[]`: nur Wände, die **keine** Raumkante sind (halbe Trennwand).
-- `doors[]` / `windows[]`: `at` = **Mitte** der Tür bzw. des Fensters auf der Wand, `width`, `height`, bei Fenstern `sill` (Brüstung) und optional `sill_board` (Fensterbank): `"auto"` (Standard: ab 0,3 m Brüstung innen und außen, keine bei einem Fenster direkt über einer anderen Öffnung), `"none"`, `"inside"` oder `"outside"`. Zwei Fenster übereinander (Oberlicht) sind zwei Fenster mit demselben `at`.
-- `furniture[]`: `at` = Mitte, `type` (siehe Liste oben) oder `name` (wird in vielen Sprachen erkannt), `width`, `depth`, `height`, `rotation` im Uhrzeigersinn (0 = Vorderseite zeigt im Plan nach unten), `elevation` (z. B. Hängeschrank).

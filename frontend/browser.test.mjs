@@ -151,7 +151,7 @@ test("the energy panel shows the values of now and of the past, and calls no ser
   // a small card starts with only the power now
   await panel.getByRole("button", { expanded: false }).click();
   await panel.getByText("9.4 kWh").waitFor();
-  await panel.getByText("€3.01").waitFor();
+  await panel.getByText("$3.01").waitFor();
 
   await card.getByRole("button", { name: "Time travel" }).click();
   await page.waitForFunction(() => window.view().replay && window.view().hass.states["sensor.energy_today"].state !== "9.4");
@@ -191,7 +191,7 @@ test("without its history, time travel switches nothing, and opens no window of 
   await page.evaluate(() => {
     const card = window.fp3dCard;
     const real = card.hass.callWS;
-    card.setConfig({ ...card._config, device_actions: { "light.wohnzimmer_decke": { tap: { action: "more_info" } } } });
+    card.setConfig({ ...card._config, device_actions: { "light.living_room_ceiling": { tap: { action: "more_info" } } } });
     card.hass = { ...card.hass, callWS: (msg) => (msg.type.includes("timetravel") ? Promise.reject({ code: "no_recorder", message: "x" }) : real(msg)) };
     window.infos = 0;
     window.addEventListener("hass-more-info", () => window.infos++);
@@ -212,12 +212,34 @@ test("without its history, time travel switches nothing, and opens no window of 
     const wall = view.building.floors.flatMap((f) => f.furniture).find((f) => f.type === "wall_switch");
     view._gangMenu = { furnitureId: wall.id, x: 10, y: 10 };
     await view.updateComplete;
-    view.onDeviceTap("light.wohnzimmer_decke", 10, 10);
+    view.onDeviceTap("light.living_room_ceiling", 10, 10);
     return [...view.shadowRoot.querySelectorAll(".fp3d-gang-menu button")].map((b) => b.disabled);
   });
   assert.deepEqual(gangs, [true, true]);
   assert.equal(await page.evaluate(() => window.infos), 0);
   assert.deepEqual(await page.evaluate(() => window.calls), []);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("the symbol of a robot is lit while its sensor does not say that it rests", async () => {
+  const { page, errors } = await open("card");
+  const lit = (state) =>
+    page.evaluate((text) => {
+      const card = window.fp3dCard;
+      const view = window.view();
+      if (!card._config.idle_states) card.setConfig({ ...card._config, idle_states: { "sensor.robot_text": ["On the dock"] } });
+      const robot = view.building.floors.flatMap((f) => f.furniture).find((f) => f.type === "robot_vacuum");
+      robot.extra = "sensor.robot_text";
+      const states = { ...card.hass.states, "vacuum.robbie": { ...card.hass.states["vacuum.robbie"], state: "docked" } };
+      states["sensor.robot_text"] = { entity_id: "sensor.robot_text", state: text, attributes: {}, last_changed: "", last_updated: "" };
+      card.hass = { ...card.hass, states };
+    }, state);
+  const active = (wanted) => page.waitForFunction((w) => window.view().viewer.devices.find((m) => m.id === "vacuum.robbie")?.active === w, wanted);
+  await lit("Drying the mop");
+  await active(true);
+  await lit("On the dock");
+  await active(false);
   assert.deepEqual(errors, []);
   await page.close();
 });

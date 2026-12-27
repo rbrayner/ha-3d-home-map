@@ -31,7 +31,11 @@ the manual of the original are in [`docs/upstream/`](upstream/).
 - `frontend/build.mjs`, `frontend/src/import/app.ts`: no import page. It belongs to the website
   of the original, and it sends usage data to that website.
 - `frontend/src/unreleased-guard.test.ts`: removed. It checks the sales texts of the original.
-- `preview/index.html`: the demo does not refuse time travel.
+- `preview/index.html`, `preview/demo-data.js`, `preview/demo-history.js`,
+  `preview/demo-packs.js`: the demo house is in English and in US dollars. It does not refuse time
+  travel, and it has no banner of the website of the original.
+- `docs/packs.md`: removed. It tells the publisher how to sign and sell packs, in German.
+- `docs/plan-format.md`, `docs/ai-import.md`: only the English part.
 
 ### No contact with another host
 
@@ -99,6 +103,9 @@ for Xiaomi robots. It is our own work, and the map does not need it.
   `frontend/src/timetravel/live.test.ts`, `custom_components/neonplan3d/timetravel.py`: time
   travel keeps the times. `timetravel_rows.py` has the list of the attributes.
 - `pyproject.toml`: the tests find the second component.
+
+The card option `idle_states` (`frontend/src/idle-states.ts`) lights the symbol of an item by the
+sensor beside it, now and in time travel. It is in the same files as `cleaning`.
 
 ### The energy panel
 

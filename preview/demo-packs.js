@@ -1,13 +1,13 @@
-// Five models from the shop packs "Garten" and "Fahrzeuge" for the online demo (which has no private/ packs):
+// Five models from the shop packs "Garden" and "Vehicles" for the online demo (which has no private/ packs):
 // three trees, a shrub and the van. Unsigned – a real NeonPlan only installs packs signed by the publisher.
 export const DEMO_SHOP_PACKS = [
  {
   "format": "fp3dpack",
   "version": 1,
   "id": "mastershort.garden",
-  "name": "Garten & Terrasse",
+  "name": "Garden & patio",
   "publisher": "Mastershort",
-  "description": "Lounge-Möbel, Essgruppen, Liegen, Hängesessel, Hollywoodschaukel, Sonnenschirme, Markise, Sonnensegel, Pergolen mit Lamellendach, Pavillon, Gas-, Kugel- und Pelletgrill, Outdoor-Küche, Hochbeete, Gewächshäuser, Gartenhäuser, Whirlpool, Feuerstellen, Schaukel, Sandkasten, Spielhaus, Mähroboter, Gartenleuchten, Zäune, Hecke – und Bäume, Palme, Olivenbaum, Sträucher.",
+  "description": "Garden furniture, awnings, grills, and plants.",
   "release": 5,
   "licensee": null,
   "items": [
@@ -460,9 +460,9 @@ export const DEMO_SHOP_PACKS = [
   "format": "fp3dpack",
   "version": 1,
   "id": "mastershort.vehicles",
-  "name": "Fahrzeuge",
+  "name": "Vehicles",
   "publisher": "Mastershort",
-  "description": "Autos für Garage, Einfahrt und Grundstück im Neon-Look: Familien-Van, Kombi, SUV, Kleinwagen, Limousine, Coupé, Cabrio, Bus, Transporter, Pickup, Camper, Wohnmobil, Wohnwagen, Anhänger.",
+  "description": "Vehicles for the garage and the driveway.",
   "release": 2,
   "licensee": null,
   "items": [

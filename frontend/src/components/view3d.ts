@@ -117,6 +117,7 @@ const GRID_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" s
 const GRID_OFF_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/><path d="M3 3l18 18"/></svg>';
 import { STAGE, type Theme } from "../themes.ts";
 import { allStyles, resolveStyle, setCustomStyles, styleById, styleFromText, type StyleDef } from "../looks.ts";
+import { activeByState, type IdleStates } from "../idle-states.ts";
 import { cleanedColors, cleaningColors, cleaningEntities, cleaningHours, type CleaningOptions } from "../cleaned.ts";
 import { HEAT_SCALES, heatColor, heatGradient, roomValues, type HeatMode } from "../heatmap.ts";
 import { furnitureName } from "../furniture-names.ts";
@@ -313,6 +314,7 @@ export class Fp3dView3d extends LitElement {
     markerNames: { attribute: false },
     heatMode: { attribute: false },
     cleaning: { attribute: false },
+    idleStates: { attribute: false },
     alsoInHistory: { attribute: false },
     theme: { attribute: false },
     themeEvening: { attribute: false },
@@ -467,6 +469,8 @@ export class Fp3dView3d extends LitElement {
   declare markerNames: boolean;
   declare heatMode: HeatMode;
   declare cleaning: CleaningOptions | null;
+  /** For the sensor at the symbol of an item: its states without work. */
+  declare idleStates: IdleStates | null;
   /** Entities that the card shows beside the map: time travel gets their history too. */
   declare alsoInHistory: string[];
   /** Imported furniture packs (a new list rebuilds pack furniture). */
@@ -840,6 +844,7 @@ export class Fp3dView3d extends LitElement {
     this.pinSize = "normal";
     this.heatMode = "none";
     this.cleaning = null;
+    this.idleStates = null;
     this.alsoInHistory = [];
     this.theme = "neon";
     this.clock = null;
@@ -1278,7 +1283,7 @@ export class Fp3dView3d extends LitElement {
     }
     if (changed.has("building") || changed.has("theme") || changed.has("floorThumbs") || changed.has("packs")) this.scheduleThumbs();
     // with symbols only in rooms, opening or closing a room changes which ones show
-    const forced = ["building", "markerMode", "heatMode", "cleaning", "flows", "alerts", "dimmed"].some((k) => changed.has(k)) || (this.markerMode === "room" && changed.has("roomId"));
+    const forced = ["building", "markerMode", "heatMode", "cleaning", "idleStates", "flows", "alerts", "dimmed"].some((k) => changed.has(k)) || (this.markerMode === "room" && changed.has("roomId"));
     // time travel: a tick moves the clock even when no replayed state changed – the trail and a camera's
     // detections follow it (one sync per tick at most, and only when they are shown)
     const ticked = this.replayTicked && !!this.replay;
@@ -1378,7 +1383,7 @@ export class Fp3dView3d extends LitElement {
         warnings: this.alertSrc ? alertEntities(this.alertSrc) : [],
         weatherEntityId: this.weatherEntityId,
       });
-      this.watched = [...new Set([...this.watched, ...cleaningEntities(this.cleaning)])];
+      this.watched = [...new Set([...this.watched, ...cleaningEntities(this.cleaning), ...Object.keys(this.idleStates ?? {})])];
       if (anyModule()) this.watched = [...new Set([...this.watched, ...moduleWatched(this.sceneHost(hass, b))])];
       // the helper that picks the style: its change alone redraws the house (#1170)
       const styleHelper = this.styleEntity || b.settings.style_entity;
@@ -2059,7 +2064,7 @@ export class Fp3dView3d extends LitElement {
     // the room sensors and the warnings always: the heatmap and the warnings can be switched on while travelling
     const warnings = alertEntities(alertSources(hass, b, this.weatherEntityId));
     const watched = watchedEntities(hass, b, { openings, furniture, heat: true, warnings, weatherEntityId: this.weatherEntityId });
-    const entities = [...new Set([...watched, ...cleaningEntities(this.cleaning), ...this.alsoInHistory])];
+    const entities = [...new Set([...watched, ...cleaningEntities(this.cleaning), ...Object.keys(this.idleStates ?? {}), ...this.alsoInHistory])];
     // Auto Pro: the cars' own trackers (home or away only); a person's tracker is never one of them
     const cars = hasFeature("auto_pro")
       ? b.floors.flatMap((fl) =>
@@ -3408,7 +3413,7 @@ export class Fp3dView3d extends LitElement {
                       : power !== null
                         ? formatPower(hass, Math.max(0, power))
                         : "")),
-          active: hhText ? true : car ? car.charging : boiler ? boiler.on : st && !metered ? isActive(st) : (power ?? 0) > (typeof f.run_w === "number" && f.run_w > 0 ? f.run_w : 5),
+          active: activeByState(this.idleStates, extraSensor ? hass.states[extraSensor] : undefined) ?? (hhText ? true : car ? car.charging : boiler ? boiler.on : st && !metered ? isActive(st) : (power ?? 0) > (typeof f.run_w === "number" && f.run_w > 0 ? f.run_w : 5)),
           unavailable: st ? isUnavailable(st) : false,
           glow: null,
           // its pin grabs the item when furnishing

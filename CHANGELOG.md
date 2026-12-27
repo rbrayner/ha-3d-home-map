@@ -1,7 +1,7 @@
 # Changelog
 
 A version has two parts: the version of the original, then ours. `4.3.1+home.2` is our second
-release from NeonPlan 3D 4.3.1. [The changelog of the original](docs/upstream/changelog.md)
+release from NeonPlan 3D 4.3.1. [The changelog of the original](docs/upstream/CHANGELOG.md)
 has the changes before ours.
 
 ## 4.3.1+home.1
@@ -13,6 +13,7 @@ The first release, from NeonPlan 3D 4.3.1 by Mastershort. Tested with Home Assis
 - No contact with the vendor or another host.
 - An energy panel with your sensors, your currency, and your price.
 - The rooms that a robot vacuum cleaned, in colors. A Xiaomi robot needs `robot_room.zip` too.
+- The symbol of the robot is lit while its dock works, with the option `idle_states`.
 - A Christmas tree with red, yellow, green, and blue lights that blink.
 - The moon at its real place, with its rise and set.
 

@@ -17,10 +17,14 @@ energy_panel:
   forecast: sensor.example_bill_forecast
   compare: sensor.example_change_from_last_month
   phases: [sensor.example_phase_1, sensor.example_phase_2, sensor.example_phase_3]
-  currency: EUR
+  currency: USD
   # A number, or a sensor such as sensor.example_price.
   price: 0.32
   navigate: /energy
+
+# The symbol of the robot is lit, except in these states.
+idle_states:
+  sensor.example_robot_status: ["On the dock"]
 
 # docs/robot.md
 cleaning:

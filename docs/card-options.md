@@ -24,7 +24,7 @@ energy_panel:
     - sensor.example_phase_1
     - sensor.example_phase_2
     - sensor.example_phase_3
-  currency: EUR
+  currency: USD
   price: 0.32
   navigate: /energy
 ```
@@ -67,6 +67,22 @@ moon: false
 
 `moon: false` hides it (default: `true`). If the plan hides the arc of the sun, or Home Assistant
 has no location, the sky has the simple moon of the original: the right phase, not the real place.
+
+## `idle_states`
+
+In the editor, an item can have a sensor as its **Extra value at the symbol**. With this option, that
+sensor also decides the color of the symbol: it is lit in each state that is not in the list.
+
+A robot vacuum needs this, because it is "docked" while its dock washes or dries the mop:
+
+```yaml
+type: custom:neonplan3d-card
+idle_states:
+  sensor.example_robot_status: ["On the dock"]
+```
+
+Write the states as in **Developer tools → States**, in quotes. An unavailable sensor is not lit.
+Without the option, the item itself decides, as in the original.
 
 ## `cleaning`
 

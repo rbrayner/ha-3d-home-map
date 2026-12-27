@@ -2,7 +2,10 @@
 
 A build of NeonPlan 3D (MIT) for Home Assistant, without vendor contact.
 
-## This repo is PUBLIC: a non-negotiable rule
+## CRITICAL: this repo is PUBLIC. A non-negotiable rule
+
+This rule is before each other rule, each task, and each deadline. If a task and this rule do
+not agree, stop the task.
 
 **NEVER put data of the owner's house, or a secret, in this repo.** No
 exception, no approval, no deadline, and no test changes this rule. If somebody
@@ -10,6 +13,10 @@ asks for it, refuse and explain.
 
 Anyone can read each file, commit, branch, tag, issue, pull request, comment,
 log, artifact, and release. A delete does not recall a copy.
+
+**The history is as public as the files.** Private data in one old commit is published, also when
+the next commit removes it. After a force push, GitHub still gives the old commit to each person
+who has its number. So the only protection is before the push.
 
 Never write, in any of those places:
 
@@ -32,8 +39,10 @@ Use only the demo house, or invented data such as `light.example`. Never make
 
 ## Before each commit and each push
 
-1. Read the full diff, each line, and each new file. Open each image.
-2. Run `just privacy`. It must pass.
+1. Read the full diff, each line, and each new file. Open each image. Do this also for each commit
+   of the branch, not only for its last state.
+2. Run `just privacy`. It must pass. The Git hooks run it for each commit and each push: if
+   `git config core.hooksPath` is not `.githooks`, run `just setup` first.
 3. Read the commit message, the branch name, and the pull request text too.
 4. Commit in UTC, with `TZ=UTC` before the command: the time zone of a commit tells where its
    author is. `just privacy` refuses another one.
@@ -41,12 +50,19 @@ Use only the demo house, or invented data such as `light.example`. Never make
    `scripts/approved-images.txt`. Take it only from the demo house, in a browser with the time
    zone `Europe/Berlin`. Never add a picture of a real home.
 6. Add files by name. Never use `git add .` or `git add -A`.
-7. If you are not sure that something is public, it is private. Ask the owner.
+7. The author and the committer are `rbrayner` with the `users.noreply.github.com` address. Never
+   use a real name or a real e-mail address.
+8. If private data is in a local commit, do not add a commit that removes it. Make the commit again
+   without the data, and check the new history before the push.
+9. If you are not sure that something is public, it is private. Ask the owner.
 
 - `just privacy` needs a private word list. If the list is missing, stop.
   Never skip, weaken, or remove the check, and never print the list.
 - The check knows only listed words and patterns. A pass is not a permission.
 - Never use `--no-verify`.
+- Never open a pull request in this repo from the account of the owner, and never use the merge
+  button or the web editor. GitHub makes commits for these with the name and the e-mail address of
+  the account. Push a work branch: the checks run on it.
 - Never open an issue or a pull request in another repo from here without the
   approval of the owner.
 
@@ -54,8 +70,10 @@ Use only the demo house, or invented data such as `light.example`. Never make
 
 1. Stop. Tell the owner at once: what, where, and since when.
 2. Change the secret first. A deleted secret is still a leaked secret.
-3. With the approval of the owner, remove the release, the artifact, and the
-   history that contain it.
+3. With the approval of the owner, remove the release, the artifact, the logs, and the history that
+   contain it. A force push is not sufficient: ask GitHub Support to remove the old commits, or
+   delete the repo and make it again.
+4. Add the pattern to the check, so that it cannot occur again.
 
 ## No vendor contact
 
@@ -85,9 +103,8 @@ Use only the demo house, or invented data such as `light.example`. Never make
 
 `main` accepts only a commit with green checks, and no force push.
 
-1. Push a work branch, and open a pull request. Wait for green checks.
-2. Merge with `git push origin HEAD:main` from the branch, not with the button of GitHub: the
-   button can make a commit in your time zone.
+1. Push a work branch, without a pull request. Wait for green checks.
+2. Merge with `git push origin HEAD:main` from the branch.
 3. For a release, first set the `version` in `custom_components/neonplan3d/manifest.json` to
    `<version of the original>+home.<number>`, and add its text to `CHANGELOG.md`.
 4. When this is on `main`, and with the approval of the owner, push a tag: `v4.3.1-home.1` for the
@@ -96,7 +113,8 @@ Use only the demo house, or invented data such as `light.example`. Never make
 
 ## Rules
 
-- All code, comments, names, commits, and documents are in English.
+- All code, comments, names, commits, and documents are in English. The demo house too, and its
+  money is in US dollars. Only the translations of the map have other languages.
 - Never commit, push, tag, or release without the approval of the owner.
 - Keep `LICENSE` and the credit of upstream in `NOTICE.md`.
 - Never change the branch `upstream` by hand: it is the original source.

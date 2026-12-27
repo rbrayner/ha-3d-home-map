@@ -75,7 +75,7 @@ lint-frontend:
 [group('lint')]
 lint-files:
     {{ python }} yamllint --strict .
-    {{ docker }} {{ shellcheck }} .githooks/pre-push
+    {{ docker }} {{ shellcheck }} .githooks/pre-push .githooks/commit-msg
     {{ docker }} {{ actionlint }}
     {{ python }} zizmor --offline .github
 

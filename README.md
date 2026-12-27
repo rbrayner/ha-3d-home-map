@@ -20,8 +20,8 @@ independent, modified copy, not the official product. If you like the map, suppo
 | [Christmas tree](docs/christmas-tree.md) with lights that blink | In a pack that needs an account | Included |
 | [The moon](docs/card-options.md#moon) | Right phase, invented place | Right phase, real place, rise and set |
 
-The other Pro functions of the original stay locked. You can buy them from the original author,
-for the original product.
+The other Pro functions of the original stay locked here:
+[the original has much more](#do-you-want-more-use-neonplan-3d).
 
 ## Requirements
 
@@ -45,7 +45,7 @@ time_travel_range: 7d
 energy_panel:
   power: sensor.example_power
   today: sensor.example_energy_today
-  currency: EUR
+  currency: USD
   price: 0.32
 ```
 
@@ -68,9 +68,34 @@ Do you already have NeonPlan 3D? Your plan and your cards stay:
 All options in one place: [`examples/card.yaml`](examples/card.yaml) and
 [`examples/configuration.yaml`](examples/configuration.yaml).
 
-## Credits and license
+## Do you want more? Use NeonPlan 3D
 
-[MIT](LICENSE). [NOTICE.md](NOTICE.md) names NeonPlan 3D and each other project that we use.
-[Each change to the original](docs/CHANGES_FROM_UPSTREAM.md) is in a list, and
-[CHANGELOG.md](CHANGELOG.md) has our releases. To work on the
-code, run `just setup` and `just ci`, and read [CLAUDE.md](CLAUDE.md).
+[**NeonPlan 3D**](https://github.com/Mastershort/neonplan3d) is the more complete product, and we
+recommend it. This project adds only a few things to one of its versions. The original has:
+
+- Pro add-ons, for example for energy, weather, cameras, sound, cars, and the household.
+- Many packs of furniture, vehicles, and plants, and free fun packs with pets and decorations.
+- New versions first, with support from its author and a [community](https://community.neonplan.app).
+
+To buy an add-on also pays for the work that this project stands on. Try
+[its demo](https://neonplan3d.mastershort.de/).
+
+## Thank you
+
+- To **Mastershort**, for NeonPlan 3D, and for the decision to share it as open source. The house,
+  the editor, the lights, and time travel are the author's ideas and work, and we only build on them.
+- To **roquerodrigo**, for
+  [ha-xiaomi-vacuum](https://github.com/roquerodrigo/ha-xiaomi-vacuum), which makes the rooms of
+  the robot possible.
+- To the people of [Home Assistant](https://www.home-assistant.io/),
+  [three.js](https://threejs.org/), and [Lit](https://lit.dev/).
+
+If this map is useful to you, thank them first: give the original a star, or buy an add-on.
+
+## License
+
+[MIT](LICENSE), the same as the original. [NOTICE.md](NOTICE.md) names each project that we use,
+[the list of changes](docs/CHANGES_FROM_UPSTREAM.md) has each change to the original, and
+[CHANGELOG.md](CHANGELOG.md) has our releases.
+
+To work on the code, run `just setup` and `just ci`, and read [CLAUDE.md](CLAUDE.md).

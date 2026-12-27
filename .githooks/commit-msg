@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Check the files, the message, the author, and the time zone before a commit exists. A commit is
+# hard to take back after a push. Never skip it (CLAUDE.md).
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+author=$(git var GIT_AUTHOR_IDENT)
+committer=$(git var GIT_COMMITTER_IDENT)
+if [[ "$author" == *"+rbrayner@"* && ("$author" != *" +0000" || "$committer" != *" +0000") ]]; then
+  echo "privacy: the commit is not in UTC. Use TZ=UTC." >&2
+  exit 1
+fi
+python3 scripts/privacy_check.py --text "$(cat "$1")" --text "$author" --text "$committer"
