@@ -523,8 +523,9 @@ export class Floorplan3dCard extends LitElement {
     // the energy panel ends above the buttons at the bottom, in one row or in more, and above the time bar
     const panel = this.shadowRoot?.querySelector<HTMLElement>(".fp3d-card-energy");
     if (panel) {
-      const bars = [...(this.shadowRoot?.querySelectorAll<HTMLElement>(".fp3d-card-controls, fp3d-time-bar") ?? [])];
-      panel.style.maxHeight = `calc(100% - ${bars.reduce((sum, el) => sum + el.offsetHeight, 0) + 78}px)`;
+      const buttons = this.shadowRoot?.querySelector<HTMLElement>(".fp3d-card-controls");
+      const below = buttons?.offsetParent ? `${buttons.offsetParent.clientHeight - buttons.offsetTop}px` : "var(--fp3d-tt-h, 0px)";
+      panel.style.maxHeight = `calc(100% - 70px - ${below})`;
     }
   }
 

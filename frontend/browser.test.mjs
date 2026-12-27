@@ -157,6 +157,11 @@ test("the energy panel shows the values of now and of the past, and calls no ser
   await page.waitForFunction(() => window.view().replay && window.view().hass.states["sensor.energy_today"].state !== "9.4");
   const past = await page.evaluate(() => Number(window.view().hass.states["sensor.energy_today"].state));
   await panel.getByText(`${past} kWh`, { exact: true }).waitFor();
+  // the open panel has room for its values, and ends above the buttons
+  const box = await panel.boundingBox();
+  const buttons = await card.locator(".fp3d-card-controls").boundingBox();
+  assert.ok(box.height > 100, `the panel is ${box.height} px high`);
+  assert.ok(box.y + box.height <= buttons.y, "the panel is over the buttons");
 
   await panel.getByTitle("Open the energy page").click();
   assert.equal(await page.evaluate(() => location.pathname), "/energy");
