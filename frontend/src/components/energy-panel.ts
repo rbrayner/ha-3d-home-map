@@ -119,7 +119,8 @@ export class Fp3dEnergyPanel extends LitElement {
     css`
       :host {
         position: absolute;
-        z-index: 4;
+        display: flex;
+        min-height: 42px;
         max-width: min(250px, calc(100% - 24px));
       }
       section {
@@ -130,7 +131,7 @@ export class Fp3dEnergyPanel extends LitElement {
         color: var(--fp3d-text);
         box-shadow: var(--fp3d-shadow);
         font-size: 13px;
-        overflow: hidden;
+        overflow: hidden auto;
       }
       button {
         border: 0;

@@ -36,6 +36,7 @@ after(async () => {
  * `outside` gets each request to another host, and `errors` each error of the page. */
 async function open(query) {
   const page = await browser.newPage({ viewport: { width: 800, height: 600 }, reducedMotion: "reduce" });
+  page.setDefaultTimeout(process.env.CI ? 30000 : 8000);
   const outside = [];
   const errors = [];
   page.on("pageerror", (err) => errors.push(String(err)));
