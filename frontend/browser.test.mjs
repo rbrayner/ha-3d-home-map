@@ -1,0 +1,113 @@
+// The built map in a real browser, with the demo house of `preview/`. Run `just build` first.
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import { extname, join, normalize } from "node:path";
+import { after, before, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright-core";
+
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".woff2": "font/woff2" };
+const WIDTH = 1280;
+const HEIGHT = 800;
+
+let server, browser, origin;
+
+before(async () => {
+  server = createServer(async (req, res) => {
+    const path = normalize(new URL(req.url, "http://localhost").pathname);
+    try {
+      const body = await readFile(join(ROOT, path));
+      res.writeHead(200, { "Content-Type": TYPES[extname(path)] ?? "application/octet-stream" }).end(body);
+    } catch {
+      res.writeHead(404).end();
+    }
+  });
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  origin = `http://127.0.0.1:${server.address().port}`;
+  browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+});
+
+after(async () => {
+  await browser?.close();
+  server?.close();
+});
+
+/** Opens the demo. `outside` gets each request to another host, and `errors` each error of the page. */
+async function open(query) {
+  const page = await browser.newPage({ viewport: { width: WIDTH, height: HEIGHT } });
+  const outside = [];
+  const errors = [];
+  page.on("pageerror", (err) => errors.push(String(err)));
+  await page.route("**/*", (route) => {
+    const url = route.request().url();
+    if (url.startsWith(origin) || url.startsWith("data:") || url.startsWith("blob:")) return route.continue();
+    outside.push(url);
+    return route.abort();
+  });
+  await page.goto(`${origin}/preview/index.html?lang=en&nopro&${query}`);
+  await page.waitForFunction(() => {
+    const host = window.fp3dPanel ?? window.fp3dCard;
+    return !!host?.shadowRoot?.querySelector("fp3d-view3d")?.viewer;
+  });
+  await page.evaluate(() => {
+    const host = window.fp3dPanel ?? window.fp3dCard;
+    window.view = () => host.shadowRoot.querySelector("fp3d-view3d");
+    window.calls = [];
+    const real = host.hass.callService;
+    host.hass = { ...host.hass, callService: (...args) => (window.calls.push(args), real(...args)) };
+  });
+  return { page, outside, errors };
+}
+
+/** What a tap on each lamp of the demo does: the list of the service calls. */
+const tapLamps = (page) =>
+  page.evaluate(() => {
+    const view = window.view();
+    for (const id of Object.keys(view.hass.states)) if (id.startsWith("light.")) view.onDeviceTap(id, 640, 400);
+    return window.calls;
+  });
+
+test("the panel, the editor, and the extensions page contact no other host", async () => {
+  const { page, outside, errors } = await open("");
+  for (const [tab, element] of [["Editor", "fp3d-editor"], ["Extensions", "fp3d-extensions"]]) {
+    await page.locator("neonplan3d-panel").getByRole("tab", { name: tab }).click();
+    await page.locator(element).waitFor();
+  }
+  await page.waitForLoadState("networkidle");
+  assert.deepEqual(outside, []);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("the card and its editor contact no other host", async () => {
+  const { page, outside, errors } = await open("card&tt");
+  await page.waitForLoadState("networkidle");
+  assert.deepEqual(outside, []);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("a tap on a lamp switches it now, and switches nothing in the past", async () => {
+  const live = await open("");
+  assert.ok((await tapLamps(live.page)).length > 0, "a tap works in the present");
+  await live.page.close();
+
+  const past = await open("tt=-3h");
+  await past.page.waitForFunction(() => window.view().replay && window.view().hass);
+  assert.deepEqual(await tapLamps(past.page), []);
+  assert.deepEqual(past.errors, []);
+  await past.page.close();
+});
+
+test("an outlet, a temperature, and the robot have a past of their own", async () => {
+  const { page } = await open("tt=-3h");
+  await page.waitForFunction(() => window.view().replay);
+  const ids = await page.evaluate(() => {
+    const spec = window.view().historyEntities().entities;
+    return ["switch.", "sensor.", "climate.", "vacuum.", "light."].filter((kind) => !spec.some((id) => id.startsWith(kind)));
+  });
+  assert.deepEqual(ids, []);
+  await page.close();
+});

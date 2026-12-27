@@ -2038,11 +2038,6 @@ export class LocateSetup extends LitElement {
     </div>`;
   }
 
-  private manualLink(): string {
-    const de = this.hass?.language?.startsWith("de");
-    return de ? "https://neonplan.app/de/anleitung/5-die-3d-ansicht/#511-ortung-neu" : "https://neonplan.app/manual/5-the-3d-view/#511-locating-new";
-  }
-
   private renderStep(cfg: Config) {
     switch (this._step) {
       case "scanners":
@@ -2138,7 +2133,6 @@ export class LocateSetup extends LitElement {
     const helper = helpers.find((h) => h.select === this.helperId) ?? helpers[0];
     const head = html`<div class="helper-head">
         <h4>${t.helper_title}</h4>
-        <a class="install" href="https://neonplan3d.mastershort.de/keys/" target="_blank" rel="noopener">⚡ ${t.helper_install} ↗</a>
       </div>
       <p class="hint">${t.helper_pitch}</p>
       <p class="hint">${t.helper_android}</p>`;
@@ -2337,7 +2331,7 @@ export class LocateSetup extends LitElement {
         </button>
       </div>
       </details>
-      <p class="hint">${t.irk_help} <a href=${this.manualLink()} target="_blank" rel="noopener">${t.manual} ↗</a></p>
+      <p class="hint">${t.irk_help}</p>
       <p class="end"><button class="primary" ?disabled=${!cfg.devices.length} @click=${() => (this._step = "walk")}>${t.next} →</button></p>`;
   }
 

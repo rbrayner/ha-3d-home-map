@@ -156,9 +156,10 @@ def test_a_car_tracker_says_home_or_away_only() -> None:
     assert reduce_attributes("vacuum", {"current_room": "Kitchen", "battery_level": 80}) == {"current_room": "Kitchen"}
 
 
-def test_the_pack_feature_unlocks_time_travel() -> None:
-    assert has_time_travel([{"features": ["energy_pro"]}, {"features": ["time_travel"]}])
-    assert not has_time_travel([{"features": ["energy_pro"]}, {"features": None}, {}])
+def test_time_travel_has_no_lock() -> None:
+    assert has_time_travel([])
+    assert has_time_travel([{"features": ["energy_pro"]}])
+    assert not has_feature([], "auto_pro")
     assert "time_travel" in packs.KNOWN_FEATURES
 
 
@@ -228,13 +229,13 @@ def _msg(**over: Any) -> dict[str, Any]:
     }
 
 
-async def test_history_needs_the_pro_add_on(hass: HomeAssistant, hass_ws_client) -> None:
+async def test_history_needs_no_pack(hass: HomeAssistant, hass_ws_client) -> None:
     await _setup(hass)
     client = await hass_ws_client(hass)
+    assert hass.data[DOMAIN].packs == []
     await client.send_json_auto_id(_msg())
-    result = await client.receive_json()
-    assert not result["success"]
-    assert result["error"]["code"] == "not_unlocked"
+    # the next check answers: no pack is asked for
+    assert (await client.receive_json())["error"]["code"] == "no_recorder"
 
 
 async def test_history_checks_the_window_and_the_recorder(hass: HomeAssistant, hass_ws_client) -> None:

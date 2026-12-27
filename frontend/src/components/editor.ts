@@ -9,7 +9,7 @@ import { css, html, LitElement, nothing, svg, type PropertyValues, type Template
 import { linesField } from "./lines-field.ts";
 import { unsafeHTML } from "lit/directives/unsafe-html.js";
 import { ref } from "lit/directives/ref.js";
-import { fetchImage, getLicense, importPack, listHistory, restoreSnapshot, storeImage, takeSnapshot, type Snapshot, getVoiceSettings, setVoiceSentences, type SentenceMode } from "../api.ts";
+import { fetchImage, importPack, listHistory, restoreSnapshot, storeImage, takeSnapshot, type Snapshot, getVoiceSettings, setVoiceSentences, type SentenceMode } from "../api.ts";
 import { copyFloor, download, exportFile, parseExport } from "../transfer.ts";
 import { carEntities, type CarEntities, areaEntities, autoPlace, hiddenInHa, CLIMATE_CLASSES, defaultHeight, entityName, entityAreaId, furnitureEntities, groupByDevice, hasScreen, isMediaFurniture, isPlaceable, isRoomClimateSensor, kindOf, openingEntities, otherAreaEntities, pictureRuleMatches, roomClimateSensors, roomPanelEntities, unassignedEntities, windowPosition, type ClimateKey } from "../devices.ts";
 import { furnitureSymbol } from "./furniture2d.ts";
@@ -25,15 +25,12 @@ import { turnedBackground } from "../geometry/background.ts";
 import { weatherEntity, isRainSource } from "../weather.ts";
 import { isOutageSource } from "../outage.ts";
 import { SHOW_PRESENCE } from "../flags.ts";
-import { hasFeature, labOn, manualUrl, registerUrl, released, shopUrl, UNRELEASED } from "../features.ts";
+import { hasFeature, labOn, ORIGINAL_URL, released } from "../features.ts";
 import { fitText, type HintKey } from "../fit-hints.ts";
-import { REPO_URL, STAR_KEY, starAskDue } from "../star-ask.ts";
 import { isFromMirror, mirrorChannel, mirrorSupported, mirrorUrl, newMirrorId, sameView, type MirrorView, type ToMirror } from "../mirror.ts";
 import { FINISH_ROLES, FINISH_SWATCHES, finishHex, finishRolesOf, type FinishRole } from "../finishes.ts";
 import { hasLiveParts, type PackSlot } from "../live-parts.ts";
 import { loadLocate } from "../load-locate.ts";
-import { isBeta, supporterUrl } from "../beta.ts";
-import { openPrint } from "../print.ts";
 import { applianceOf, BIN_SHAPES, BIN_SIZE, binColors, binShape, householdCountry, isPackPlant, MAILBOX_SHAPES, MAILBOX_SIZE, mailboxShape, WASTE_KINDS, wasteColors } from "../household.ts";
 import { cameraMotionSensors, cameraOwnSensors, detectionKind, setCameraSensors } from "../markers.ts";
 import { backdropImage } from "../backdrop.ts";
@@ -41,8 +38,8 @@ import { screenName, setScreenName, setVoiceArea, setVoiceHere, setVoicePipeline
 import { doorbellCamera, doorbellEntities, directorOnHere, HOLD_DEFAULT, HOLD_MAX, HOLD_MIN, setDirectorHere, type DirectorSettings } from "../director.ts";
 import { deviceSensors, energySummary, flowSegments, gridPoint, hubPoint, inverterToGrid, powerSensorFor, proposeEnergySensors, type EnergyPrefs, type FlowSegment, proposeMeters } from "../energy.ts";
 import { CLIMATE_ATTRS, isPulseDrive, robotRoomSensor, slatTilt, TOGGLE_KINDS } from "../devices.ts";
-import { homeBuilding, OSM_COPYRIGHT, planMiddle, mapToPlan, SURROUND_RADII, turnMap, hiddenBuildings, mapCorners, ownOutline, surroundFloorId, atGroundLevel, ownUnderPlan } from "../surroundings.ts";
-import { loadOsm } from "../load-osm.ts";
+import { homeBuilding, OSM_COPYRIGHT, planMiddle, mapToPlan, turnMap, hiddenBuildings, mapCorners, ownOutline, surroundFloorId, atGroundLevel, ownUnderPlan } from "../surroundings.ts";
+import { placeUnderPlan } from "../surround-align.ts";
 import { activeSections, sectionFloor, sectionOverhang, dormerParent, effectiveDormer, proposeDormer, sectionGeometry, floorOutline, polygonBox, headroomLines, ridgeHeight, sectionAbove, sectionCutsBelow, roofToSections, sectionFrame, sectionTurn, turnPoint, turnSectionAbout, wallTopUnder, mansardUpperPitch, MANSARD_UPPER_MIN, MANSARD_UPPER_MAX } from "../roof-sections.ts";
 import { bestFace, clampField, faceAt, faceCompass, fieldFace, fieldModules, GROUND, moveField, pointOnFace, proposeField, proposeGroundField, proposeWindow, proposeWallField, roofFaces, rowCounts, turnGroundField, fieldCenter, wallFaces, windowAsField, windowCorners, onFace, onField, rayOnFace, type RoofFace } from "../solar.ts";
 import type { SurfaceGrab, SurfaceRay } from "../viewer/viewer3d.ts";
@@ -174,11 +171,9 @@ import { orderQuad, quadSize, stretchFrom, warpQuad } from "../backdrop-tools.ts
 import { MAIN_PLAN, type PlanEntry } from "../api.ts";
 import { templateId } from "../card-config.ts";
 import { planLabel } from "./plan-picker.ts";
-import { deleteDiagnostics, getDiagnostics, setDiagnostics, type DiagnosticsStatus } from "../api.ts";
 import { load3d } from "../load3d.ts";
 import "./library.ts";
-import { basicTypes, buildIndex, roomKindOf, shopText, type LibraryEntry, type Previews } from "../library-index.ts";
-import { getPreviews } from "../api.ts";
+import { basicTypes, buildIndex, roomKindOf, type LibraryEntry } from "../library-index.ts";
 import { EXTRA_SHAPES, packsVersion as libPacksVersion, type PackItem } from "../packs.ts";
 import type { WallMode } from "../viewer/viewer3d.ts";
 import { furnitureName } from "../furniture-names.ts";
@@ -247,7 +242,7 @@ const turnBy = (a: number, d: number): number => {
 };
 
 /** Topics of the ⚙ settings menu (everything that belongs to the whole plan). */
-type SettingsTopic = "plans" | "house" | "weather" | "director" | "voice" | "locate" | "favorites" | "styles" | "backdrop" | "terrain" | "surroundings" | "backup" | "modules" | "fun" | "cards" | "diagnostics" | `page:${string}`;
+type SettingsTopic = "plans" | "house" | "weather" | "director" | "voice" | "locate" | "favorites" | "styles" | "backdrop" | "terrain" | "surroundings" | "backup" | "modules" | "fun" | "cards" | `page:${string}`;
 
 /** Wall view side bar: what stands or hangs at a wall, by kind. */
 const WALL_CATS: Record<string, string[]> = {
@@ -401,7 +396,6 @@ export class Fp3dEditor extends LitElement {
     _bgQuad: { state: true },
     _bgLevel: { state: true },
     _bgMap: { state: true },
-    _mapStartOff: { state: true },
     _bgOpen: { state: true },
     _shiftZ: { state: true },
     hass: { attribute: false },
@@ -412,7 +406,6 @@ export class Fp3dEditor extends LitElement {
     locatePlan: { attribute: false },
     narrow: { type: Boolean },
     packs: { attribute: false },
-    trialDays: { attribute: false },
     _preview: { state: true },
     _doc: { state: true },
     _doc3d: { state: true },
@@ -420,15 +413,11 @@ export class Fp3dEditor extends LitElement {
     _mirror: { state: true },
     _splitRatio: { state: true },
     _backupBusy: { state: true },
-    _supporter: { state: true },
     _wall3d: { state: true },
     _fx3d: { state: true },
     _names3d: { state: true },
     _style3d: { state: true },
     _styleSel: { state: true },
-    _surrBusy: { state: true },
-    _surrError: { state: true },
-    _surrRadius: { state: true },
     _sidePinned: { state: true },
     _sideMin: { state: true },
     _sideOpen: { state: true },
@@ -453,10 +442,6 @@ export class Fp3dEditor extends LitElement {
     _expanded: { state: true },
     _notice: { state: true },
     _history: { state: true },
-    _diag: { state: true },
-    _diagView: { state: true },
-    _diagBusy: { state: true },
-    _diagNote: { state: true },
     _spots: { state: true },
     _outdoorId: { state: true },
     _wallId: { state: true },
@@ -485,8 +470,6 @@ export class Fp3dEditor extends LitElement {
     _ctx: { state: true },
     _fixedHint: { state: true },
     _phoneHint: { state: true },
-    _diagInvite: { state: true },
-    _starAsk: { state: true },
     _floorMenu: { state: true },
     _openingPreset: { state: true },
     _measureLen: { state: true },
@@ -527,8 +510,6 @@ export class Fp3dEditor extends LitElement {
   declare narrow: boolean;
   /** Imported furniture packs (from the panel's controller). */
   declare packs: FurniturePack[] | undefined;
-  /** The days of the free trial of all extensions while it may start (from the panel), else 0: locked Pro offers it. */
-  declare trialDays: number | undefined;
   /** Result of the last pack import. */
   /** Picture of the furniture under the pointer in the library. */
   private declare _preview: { type: string; url: string | null; left: number; top: number } | null;
@@ -550,8 +531,6 @@ export class Fp3dEditor extends LitElement {
   private declare _splitRatio: number;
   private declare _backupBusy: boolean;
   /** A Supporter-Pass holder (asked from the shop connection when the backup section opens): NeonPlan Print is offered. */
-  private declare _supporter: boolean;
-  private supporterChecked = false;
   /** Walls in the 3D pane: full height ("auto") or cut at the cut height (shows wall units and shelves). */
   private declare _wall3d: WallMode;
   /** Weather, sun, pets and ghost in the 3D pane beside the plan (off: a quiet pane for drawing, #1033). */
@@ -563,9 +542,6 @@ export class Fp3dEditor extends LitElement {
   /** The style shown in the styles dialog (its preview and, for an own one, its settings). */
   private declare _styleSel: string | null;
   /** The neighbourhood from the map: being fetched, the last error (an i18n key), the radius chosen. */
-  private declare _surrBusy: boolean;
-  private declare _surrError: string | null;
-  private declare _surrRadius: number;
   /** Sidebar beside the 3D pane: pinned open always, or folded to a strip while nothing is selected. */
   private declare _sidePinned: boolean;
   /** The sidebar folded to a narrow strip beside the plan (more room to move furniture); remembered per browser. */
@@ -624,10 +600,6 @@ export class Fp3dEditor extends LitElement {
   /** Restore points, loaded when the backup section is opened. */
   private declare _history: Snapshot[] | null;
   /** The opt-in reports: their status (null = not loaded, "error" = backend without them). */
-  private declare _diag: DiagnosticsStatus | null | "error";
-  private declare _diagView: boolean;
-  private declare _diagBusy: boolean;
-  private declare _diagNote: string;
   /** Open "place spots" form of the selected room. */
   private declare _outdoorId: string | null;
   /** Selected free-standing wall. */
@@ -727,7 +699,6 @@ export class Fp3dEditor extends LitElement {
   /** Fitting the picture to the map: two corners in the picture, then the same two on the house from the map. */
   private declare _bgMap: Vec2[] | null;
   /** The note to start with the map on an empty plan was put away. */
-  private declare _mapStartOff: boolean;
   /** The background section is open: the picture has handles like a piece of furniture (move, scale, turn). */
   private declare _bgOpen: boolean;
   private declare _shiftZ: number;
@@ -738,10 +709,6 @@ export class Fp3dEditor extends LitElement {
   /** The one-time "draw on a PC or tablet" hint on phones (shown by CSS on narrow screens only). */
   private declare _phoneHint: boolean;
   /** A one-time invitation for admins to switch on the usage reports (while they are off and it was not closed). */
-  private declare _diagInvite: boolean;
-  private diagInviteChecked = false;
-  private declare _starAsk: boolean;
-  private starAskChecked = false;
   private fixedPan = false;
   /** Frame the 3D half again after the next render (the roof tool shows the whole house). */
   private reframe3d = false;
@@ -828,10 +795,6 @@ export class Fp3dEditor extends LitElement {
     this._expanded = new Set();
     this._notice = null;
     this._history = null;
-    this._diag = null;
-    this._diagView = false;
-    this._diagBusy = false;
-    this._diagNote = "";
     this._spots = null;
     this._outdoorId = null;
     this._wallId = null;
@@ -878,12 +841,8 @@ export class Fp3dEditor extends LitElement {
     this._floorMenu = false;
     this._openingPreset = "door";
     this._phoneHint = true;
-    this._diagInvite = false;
-    this._starAsk = false;
-    this._mapStartOff = false;
     try {
       this._phoneHint = localStorage.getItem("neonplan3d.phoneHint") !== "0";
-      this._mapStartOff = localStorage.getItem("neonplan3d.mapStart") === "0";
     } catch {
       // no storage: shown until closed
     }
@@ -903,7 +862,6 @@ export class Fp3dEditor extends LitElement {
       /* no storage */
     }
     this._backupBusy = false;
-    this._supporter = false;
     // the 3D pane's wall view stays as it was last set on this device (#309)
     this._wall3d = "cut";
     this._style3d = "neon";
@@ -1528,56 +1486,8 @@ export class Fp3dEditor extends LitElement {
     }
   }
 
-  /** Once per page: an admin with the usage reports off (and the invitation never closed) is invited. */
-  private checkDiagInvite(): void {
-    if (this.diagInviteChecked || !this.hass || !this.isAdmin || !released("diagnostics")) return;
-    this.diagInviteChecked = true;
-    try {
-      if (localStorage.getItem("neonplan3d.diagInvite") === "0") return;
-    } catch {
-      return;
-    }
-    void getDiagnostics(this.hass)
-      .then((d) => (this._diagInvite = !d.enabled))
-      .catch(() => undefined);
-  }
-
-  private closeDiagInvite(): void {
-    this._diagInvite = false;
-    try {
-      localStorage.setItem("neonplan3d.diagInvite", "0");
-    } catch {
-      // no storage: gone for this visit
-    }
-  }
-
-  /** Once per page: two weeks after the first visit, an admin with a drawn plan is asked for a star (star-ask.ts). */
-  private checkStarAsk(): void {
-    if (this.starAskChecked || !this.hass || !this.isAdmin) return;
-    this.starAskChecked = true;
-    try {
-      const rooms = this._doc.floors.reduce((n, f) => n + f.rooms.length, 0);
-      const due = starAskDue(localStorage.getItem(STAR_KEY), Date.now(), rooms);
-      if (due.store) localStorage.setItem(STAR_KEY, due.store);
-      this._starAsk = due.show;
-    } catch {
-      // no storage: never asked
-    }
-  }
-
-  private closeStarAsk(): void {
-    this._starAsk = false;
-    try {
-      localStorage.setItem(STAR_KEY, "0");
-    } catch {
-      // no storage: gone for this visit
-    }
-  }
-
   protected updated(): void {
     if (this._mirror) this.syncMirror();
-    this.checkDiagInvite();
-    this.checkStarAsk();
     // the settings dialog shows its section unfolded (its summary is hidden there)
     if (this._settingsDialog) for (const d of this.renderRoot.querySelectorAll<HTMLDetailsElement>(".fp3d-dialog details")) d.open = true;
     // the item preview is placed in window coordinates; with the 3D view beside the plan an ancestor becomes its
@@ -4703,7 +4613,7 @@ export class Fp3dEditor extends LitElement {
         ? { state: batteryOk ? "ok" : "todo", label: this.t(batteryOk ? "chk_battery" : "chk_battery_sensor"), action: () => goTo(batteries[0]) }
         : { state: "opt", label: this.t("chk_battery_opt"), action: () => this.addEnergyDevice("home_battery") },
       grid.length ? { state: "ok", label: this.t("chk_grid"), action: () => goTo(grid[0]) } : { state: "opt", label: this.t("chk_grid_opt"), action: () => this.addEnergyDevice("grid_point") },
-      pro ? { state: "ok", label: this.t("chk_pro_active") } : { state: "opt", label: this.t("chk_pro_get"), href: shopUrl(this.hass?.language) },
+      pro ? { state: "ok", label: this.t("chk_pro_active") } : { state: "opt", label: this.t("chk_pro_get"), href: ORIGINAL_URL },
     ];
     const done = rows.filter((r) => r.state === "ok").length;
     return html`<section class="fp3d-checklist">
@@ -4717,32 +4627,17 @@ export class Fp3dEditor extends LitElement {
     </section>`;
   }
 
-  /** Where to report a problem and where to propose an idea. */
-  private renderHelpLinks() {
-    return html`<section class="fp3d-help">
-      <h3>${this.t("help_title")}</h3>
-      <p class="fp3d-sub">${this.t("help_hint")}</p>
-      <div class="fp3d-actions">
-        <a class="fp3d-btn" href="https://github.com/Mastershort/neonplan3d/issues/new/choose" target="_blank" rel="noopener">🐞 ${this.t("help_issue")}</a>
-        <a class="fp3d-btn" href="https://community.neonplan.app/c/ideas" target="_blank" rel="noopener">💡 ${this.t("help_idea")}</a>
-        <a class="fp3d-btn" href="https://community.neonplan.app" target="_blank" rel="noopener">💬 ${this.t("help_discord")}</a>
-      </div>
-    </section>`;
-  }
-
   /** The Pro add-on: active (with the manual), or what it brings and where to get it. */
   private renderProCard() {
-    const lang = this.hass?.language;
     if (hasFeature("energy_pro")) {
       return html`<section class="fp3d-teaser fp3d-teaser-on">
         <div class="fp3d-teaser-head"><b>✓ ${this.t("energy_pro_active")}</b></div>
         <p class="fp3d-sub">${this.t("energy_pro_active_hint")}</p>
-        <div class="fp3d-actions"><a class="fp3d-btn" href=${manualUrl(lang, "energy_pro")} target="_blank" rel="noopener">📖 ${this.t("manual")}</a></div>
       </section>`;
     }
     const picture = new URL("./images/solar-pro.jpg", import.meta.url).href;
     return html`<section class="fp3d-teaser">
-      <div class="fp3d-teaser-head"><b>⚡ ${this.t("pro_name_energy_pro")}</b>${this.proUnlock(lang)}</div>
+      <div class="fp3d-teaser-head"><b>⚡ ${this.t("pro_name_energy_pro")}</b>${this.proUnlock()}</div>
       <img src=${picture} alt=${this.t("solar_pro_title")} loading="lazy" />
       <ul>
         <li>${this.t("solar_pro_1")}</li>
@@ -4751,7 +4646,6 @@ export class Fp3dEditor extends LitElement {
         <li>${this.t("solar_pro_4")}</li>
       </ul>
       <p class="fp3d-sub">${this.t("solar_pro_free")}</p>
-      <div class="fp3d-actions"><a class="fp3d-btn" href=${manualUrl(lang, "energy_pro")} target="_blank" rel="noopener">📖 ${this.t("manual")}</a></div>
     </section>`;
   }
 
@@ -6119,50 +6013,6 @@ export class Fp3dEditor extends LitElement {
 
   // ------------------------------------------------------------------ rendering
 
-  /** "Later" on the news: gone for this visit of the editor, back the next time. */
-  private newsLater = false;
-
-  /**
-   * News from the shop after an update, once per announcement: a new fun pack to pick up (the pets, a present for the
-   * customers). Shown to admins who bought something and do not have it yet, until "don't show again".
-   */
-  private renderNews() {
-    // the pets' notice went with the gift notice of the panel (both fun packs free with a customer account)
-    const news: { id: string; feature: "fun_pets" }[] = [];
-    if (this.newsLater || !this.isAdmin) return nothing;
-    const customer = (this.packs ?? []).some((p) => p.licensee);
-    const item = news.find((n) => {
-      if (UNRELEASED.includes(n.feature) || hasFeature(n.feature) || !customer) return false;
-      try {
-        return localStorage.getItem(`neonplan3d.news.${n.id}`) !== "never";
-      } catch {
-        return true;
-      }
-    });
-    if (!item) return nothing;
-    const never = () => {
-      try {
-        localStorage.setItem(`neonplan3d.news.${item.id}`, "never");
-      } catch {
-        // a private window: it only stays away for this visit
-      }
-      this.newsLater = true;
-      this.requestUpdate();
-    };
-    return html`<div class="fp3d-news-veil" @click=${(e: Event) => onVeil(e) && ((this.newsLater = true), this.requestUpdate())}>
-      <div class="fp3d-news" role="dialog" aria-label=${this.t("news_pets_title")}>
-        <div class="fp3d-news-pic">🐱 🐶 🐰 🐟</div>
-        <h3>${this.t("news_pets_title")}</h3>
-        <p>${this.t("news_pets_text")}</p>
-        <div class="fp3d-news-actions">
-          <a class="fp3d-btn fp3d-primary" href=${shopUrl(this.hass?.language)} target="_blank" rel="noopener" @click=${() => ((this.newsLater = true), this.requestUpdate())}>🎁 ${this.t("news_to_shop")}</a>
-          <button class="fp3d-btn" @click=${() => ((this.newsLater = true), this.requestUpdate())}>${this.t("news_later")}</button>
-          <button class="fp3d-btn" @click=${never}>${this.t("news_never")}</button>
-        </div>
-      </div>
-    </div>`;
-  }
-
   /** Work on another floor (from the floor menu of the toolbar). */
   private selectFloor(id: string): void {
     this._floorId = id;
@@ -6414,7 +6264,7 @@ export class Fp3dEditor extends LitElement {
     const groups = [
       {
         label: this.t("settings_group_house"),
-        topics: [topic("plans", this.t("plans_title")), topic("house", this.t("settings_house")), topic("terrain", this.t("terrain")), topic("surroundings", this.t("surround")), topic("backdrop", this.t("backdrop"))],
+        topics: [topic("plans", this.t("plans_title")), topic("house", this.t("settings_house")), topic("terrain", this.t("terrain")), ...(this._doc.settings.surroundings ? [topic("surroundings", this.t("surround"))] : []), topic("backdrop", this.t("backdrop"))],
       },
       { label: this.t("settings_group_look"), topics: [topic("styles", this.t("styles_title")), topic("weather", this.t("settings_weather")), topic("favorites", this.t("favorites"))] },
       { label: this.t("settings_group_screens"), topics: [topic("cards", this.t("card_templates")), topic("director", this.t("card_director"))] },
@@ -6429,7 +6279,7 @@ export class Fp3dEditor extends LitElement {
           ...(released("locate") ? [topic("locate", this.t("locate"))] : []),
         ],
       },
-      { label: this.t("settings_group_system"), topics: [topic("backup", this.t("backup")), ...(released("diagnostics") ? [topic("diagnostics", this.t("diag_menu"))] : [])] },
+      { label: this.t("settings_group_system"), topics: [topic("backup", this.t("backup"))] },
     ];
     return groups.map((g) => ({ label: g.label, topics: g.topics.filter((t) => admin || !t.needsAdmin) })).filter((g) => g.topics.length);
   }
@@ -6449,7 +6299,6 @@ export class Fp3dEditor extends LitElement {
     this._settingsDialog = key;
     this._settingsNav = false;
     this.settingsLast = key;
-    if (key === "diagnostics") void this.loadDiagnostics();
     // the modules' sentences for the voice list: loaded here as well (the editor is its own bundle), once per opening
     if (key === "voice" && this.hass) void syncModules(this.hass, this.packs ?? []).then(() => this.requestUpdate());
   }
@@ -6484,7 +6333,6 @@ export class Fp3dEditor extends LitElement {
       modules: this.t("settings_modules"),
       fun: this.t("fun_title"),
       cards: this.t("card_templates"),
-      diagnostics: this.t("diag_title"),
     };
     const body =
       topic === "plans"
@@ -6516,8 +6364,6 @@ export class Fp3dEditor extends LitElement {
                     ? this.renderTerrain()
                     : topic === "backup"
                       ? this.renderBackup()
-                      : topic === "diagnostics"
-                        ? this.renderDiagnostics(true)
                         : topic === "fun"
                           ? html`<fp3d-fun-packs .hass=${this.hass} .building=${this._doc} .packs=${this.packs} ?admin=${this.isAdmin} .edit=${(fn: (b: Building) => void) => this.change((d) => fn(d))}></fp3d-fun-packs>`
                           : topic === "cards"
@@ -6639,7 +6485,7 @@ export class Fp3dEditor extends LitElement {
     const floor = this.floor;
     const walls = floor ? generateWalls(floor.rooms, { exterior: this._doc.settings.wall_exterior, interior: this._doc.settings.wall_interior }, floor.walls ?? []) : null;
     return html`
-      ${this.renderPreview()} ${this.renderWallView()} ${this.renderPartCard()} ${this.renderDiagnosticsView()} ${this.renderNews()} ${this.renderSettingsDialog()}
+      ${this.renderPreview()} ${this.renderWallView()} ${this.renderPartCard()} ${this.renderSettingsDialog()}
       <div class="fp3d-editor ${this.narrow ? "fp3d-narrow" : ""}" style=${`--fp3d-side-w:${this._sideWidth}px`}>
         <div class="fp3d-main">
           <div class="fp3d-toolbar">
@@ -6668,35 +6514,6 @@ export class Fp3dEditor extends LitElement {
                   </button>
                 </div>`
               : nothing}
-            ${this._diagInvite
-              ? html`<div class="fp3d-diag-invite" role="note">
-                  <span><b>🛟 ${this.t("diag_title")}</b> ${this.t("diag_invite")}</span>
-                  <span class="fp3d-diag-invite-buttons">
-                    <button
-                      class="fp3d-btn primary"
-                      @click=${() => {
-                        this.closeDiagInvite();
-                        this._settingsDialog = "diagnostics";
-                        void this.loadDiagnostics();
-                      }}
-                    >
-                      ${this.t("diag_invite_look")}
-                    </button>
-                    <button class="fp3d-btn" @click=${() => this.closeDiagInvite()}>${this.t("diag_invite_later")}</button>
-                  </span>
-                </div>`
-              : nothing}
-            ${this._starAsk && !this._diagInvite
-              ? html`<div class="fp3d-diag-invite" role="note">
-                  <span><b>${this.t("star_title")}</b> ${this.t("star_text")}</span>
-                  <span class="fp3d-diag-invite-buttons">
-                    <a class="fp3d-btn primary" style="text-decoration:none" href=${REPO_URL} target="_blank" rel="noopener" @click=${() => this.closeStarAsk()}>${this.t("star_go")}</a>
-                    <button class="fp3d-btn" @click=${() => this.closeStarAsk()}>${this.t("star_done")}</button>
-                    <button class="fp3d-btn" @click=${() => this.closeStarAsk()}>${this.t("star_no")}</button>
-                  </span>
-                </div>`
-              : nothing}
-            ${this.renderMapStart(floor)}
             ${this.houseTool ? html`<div class="fp3d-tool-note">${this.t(this._tool === "energy" ? "energy_only_note" : "roof_only_note")}</div>` : nothing}
             <svg
               class="fp3d-plan fp3d-tool-${this._tool}"
@@ -6763,35 +6580,6 @@ export class Fp3dEditor extends LitElement {
   /** The picture has handles (move, scale, turn) only while "Move and scale" is switched on, with the select tool. */
   private bgHandles(): boolean {
     return !!this.floor?.background && this.isAdmin && this._tool === "select" && this._bgEdit;
-  }
-
-  /**
-   * An empty ground floor: start with the map - the house's outline from OpenStreetMap as the template (position,
-   * size and north right from the start); once loaded, how to draw on it or lay the floor-plan picture onto it.
-   */
-  private renderMapStart(floor: Floor | undefined) {
-    if (!this.isAdmin || !floor || floor.rooms.length || floor.id !== surroundFloorId(this._doc) || this._mapStartOff || this._diagInvite) return nothing;
-    const ready = !!ownOutline(this._doc);
-    // the very first start of a plan: one line on the free customer account, unless packs from the shop are here
-    // (they come with a key) – it goes with this note, never to come back
-    const account = (this.packs ?? []).some((p) => !!p.instance || !!p.licensee);
-    const off = () => {
-      this._mapStartOff = true;
-      try {
-        localStorage.setItem("neonplan3d.mapStart", "0");
-      } catch {
-        // no storage: gone for this visit
-      }
-    };
-    return html`<div class="fp3d-diag-invite" role="note">
-      <span><b>🗺 ${this.t("map_start_title")}</b> ${this.t(ready ? "map_start_ready" : "map_start_text")}
-        ${account ? nothing : html`<br />🎁 ${fitText(this.hass?.language, "start_gift")}`}</span>
-      <span class="fp3d-diag-invite-buttons">
-        ${ready ? nothing : html`<button class="fp3d-btn primary" @click=${() => (this._settingsDialog = "surroundings")}>${this.t("map_start_load")}</button>`}
-        ${account ? nothing : html`<a class="fp3d-btn" style="text-decoration:none" href=${registerUrl(this.hass?.language)} target="_blank" rel="noopener">${fitText(this.hass?.language, "account_button")}</a>`}
-        <button class="fp3d-btn" @click=${off}>${this.t(ready ? "map_start_ok" : "diag_invite_later")}</button>
-      </span>
-    </div>`;
   }
 
   /** The ruler's points and line over the background (#183), or the straighten line. */
@@ -11058,16 +10846,9 @@ export class Fp3dEditor extends LitElement {
     ></fp3d-view3d>`;
   }
 
-  /** The extensions page with the free trial's card first (a locked Pro feature leads there while the trial may start). */
-  private openTrial(): void {
-    this.dispatchEvent(new CustomEvent("open-extensions", { detail: "trial", bubbles: true, composed: true }));
-  }
-
-  /** The way to a locked Pro add-on: while the free trial may start, the trial first; else the shop. */
-  private proUnlock(lang: string | undefined) {
-    return this.trialDays
-      ? html`<button class="fp3d-btn fp3d-primary" @click=${() => this.openTrial()}>${this.t("trial_try", { days: this.trialDays })}</button>`
-      : html`<a class="fp3d-btn fp3d-primary" href=${shopUrl(lang)} target="_blank" rel="noopener">${this.t("pro_unlock")}</a>`;
+  /** The way to a locked Pro add-on: the original project. */
+  private proUnlock() {
+    return html`<a class="fp3d-btn fp3d-primary" href=${ORIGINAL_URL} target="_blank" rel="noopener">${this.t("pro_unlock")}</a>`;
   }
 
   /** A module's page in the settings: its fields, and its item in 3D beside them (to turn while the fields change it). */
@@ -11078,7 +10859,7 @@ export class Fp3dEditor extends LitElement {
     // a module whose pack came as a preview (a kit in the free trial) builds and shows but keeps nothing: one line says so
     const preview = isPreviewPage(page)
       ? html`<p class="fp3d-module-preview" role="note">
-          ${this.t("module_preview")} · <a href=${supporterUrl(this.hass?.language)} target="_blank" rel="noopener">${this.t("module_preview_link")}</a>
+          ${this.t("module_preview")}
         </p>`
       : nothing;
     return html`${preview}<div class="fp3d-style-studio fp3d-workshop">
@@ -11949,7 +11730,6 @@ export class Fp3dEditor extends LitElement {
             : floor
               ? this.renderRoomList(floor)
               : nothing}
-      ${this.renderHelpLinks()}
       ${admin && SHOW_PRESENCE ? this.renderPresenceSettings() : nothing}
       ${floor && admin ? this.renderBackgroundForm(floor) : nothing}
     `;
@@ -13433,13 +13213,12 @@ export class Fp3dEditor extends LitElement {
    */
   private renderHouseholdForm(f: Furniture) {
     const admin = this.isAdmin;
-    const lang = this.hass?.language;
     const pro = hasFeature("household");
     const teaser = !pro && released("household")
       ? html`<section class="fp3d-teaser fp3d-wide">
           <div class="fp3d-teaser-head">
             <b>🏠 ${this.t("pro_name_household")}</b>
-            ${isBeta("household") ? html`<a class="fp3d-btn fp3d-primary" href=${supporterUrl(lang)} target="_blank" rel="noopener">${this.t("beta_become")}</a>` : this.proUnlock(lang)}
+            ${this.proUnlock()}
           </div>
           <p class="fp3d-sub">${this.t(f.type === "waste_bin" ? "household_teaser_bin" : "household_teaser_mail")}</p>
         </section>`
@@ -13566,11 +13345,10 @@ export class Fp3dEditor extends LitElement {
     if (!plant && !electric) return nothing;
     if (!hasFeature("household")) {
       if (!released("household") || !(plant || appliance || fridge)) return nothing;
-      const lang = this.hass?.language;
       return html`<section class="fp3d-teaser">
         <div class="fp3d-teaser-head">
           <b>🏠 ${this.t("pro_name_household")}</b>
-          ${isBeta("household") ? html`<a class="fp3d-btn fp3d-primary" href=${supporterUrl(lang)} target="_blank" rel="noopener">${this.t("beta_become")}</a>` : this.proUnlock(lang)}
+          ${this.proUnlock()}
         </div>
         <p class="fp3d-sub">${this.t(plant ? "hh_teaser_plant" : fridge ? "hh_teaser_fridge" : "hh_teaser_appliance")}</p>
       </section>`;
@@ -14001,10 +13779,9 @@ export class Fp3dEditor extends LitElement {
 
   /** Auto Pro: the car's entities – one entity of the car's device is enough, the roles are found beside it. */
   private renderCarForm(f: Furniture) {
-    const lang = this.hass?.language;
     if (!hasFeature("auto_pro"))
       return html`<section class="fp3d-teaser">
-        <div class="fp3d-teaser-head"><b>🚗 ${this.t("pro_name_auto_pro")}</b>${this.proUnlock(lang)}</div>
+        <div class="fp3d-teaser-head"><b>🚗 ${this.t("pro_name_auto_pro")}</b>${this.proUnlock()}</div>
         <p class="fp3d-sub">${this.t("auto_pro_teaser")}</p>
       </section>`;
     if (!this.hass) return nothing;
@@ -14052,7 +13829,7 @@ export class Fp3dEditor extends LitElement {
     if (!hasFeature("screens")) {
       return html`<div class="fp3d-wide">
         <div class="fp3d-sub">${this.t("screen_pictures")}</div>
-        <p class="fp3d-sub">🔒 ${this.t("pro_feature_screens")} – ${this.t("pro_locked")} ${this.trialDays ? html`<a href="#" @click=${(e: Event) => (e.preventDefault(), this.openTrial())}>${this.t("trial_try", { days: this.trialDays })}</a> · ` : nothing}<a href=${shopUrl(this.hass?.language)} target="_blank" rel="noopener">${this.t("pro_shop")}</a> · <a href=${manualUrl(this.hass?.language, "screens")} target="_blank" rel="noopener">${this.t("manual_more")}</a></p>
+        <p class="fp3d-sub">🔒 ${this.t("pro_feature_screens")} – ${this.t("pro_locked")} <a href=${ORIGINAL_URL} target="_blank" rel="noopener">${this.t("pro_shop")}</a></p>
       </div>`;
     }
     const set = (next: ScreenPicture[]) => this.updateFurniture({ pictures: next });
@@ -14214,42 +13991,13 @@ export class Fp3dEditor extends LitElement {
   }
 
   private libIndex: { key: string; entries: LibraryEntry[] } | null = null;
-  /** The shop's furniture previews (asked once when the library is first shown; null until then or without the shop). */
-  private libPreviews: Previews | null = null;
-  private libPreviewsAsked = false;
-
-  private askPreviews(): void {
-    if (this.libPreviewsAsked || !this.hass || !this.isAdmin) return;
-    this.libPreviewsAsked = true;
-    getPreviews(this.hass)
-      .then((p) => {
-        if (!p.items.length) return;
-        this.libPreviews = p;
-        this.libIndex = null;
-        this.requestUpdate();
-      })
-      .catch(() => {
-        // an older integration or no shop: the library stays as it is
-      });
-  }
-
-  /** The shop's bundle for the locked cards (name, price, page in the viewer's language). */
-  private libBundle(lang: string): { name: string; price: string; url: string } | null {
-    const b = this.libPreviews?.bundle;
-    if (!b) return null;
-    const name = shopText(b.name, lang);
-    const price = shopText(b.price, lang);
-    const url = shopText(b.url, lang);
-    return name && price && url ? { name, price, url } : null;
-  }
-
   /** The library's index, built once per language and pack state. */
   private libraryEntries(lang: string): LibraryEntry[] {
     // the smart fridge is exclusive: an installed pack with the feature "fridge_smart", or Haushalt Pro, offers it
     const extra = hasFeature("fridge_smart") || hasFeature("household") ? ["fridge_smart"] : [];
     // a module's entries come first in their section; a tap on one runs the module
     const mods = this.hass ? moduleLibraryEntries(this.editorHost()) : [];
-    const key = `${lang}|${libPacksVersion()}|${this.packs?.length ?? 0}|${extra.length}|${this.libPreviews?.items.length ?? 0}|${mods.map((m) => m.label + m.picture)}`;
+    const key = `${lang}|${libPacksVersion()}|${this.packs?.length ?? 0}|${extra.length}|${mods.map((m) => m.label + m.picture)}`;
     if (this.libIndex?.key === key) return this.libIndex.entries;
     const own = mods.map((m): LibraryEntry => {
       // (the picture in the key: a piece built in a module's workshop gets a new picture with every change)
@@ -14264,7 +14012,6 @@ export class Fp3dEditor extends LitElement {
       basicNameEn: (t) => translate(EN_HASS, `furn_${t}` as I18nKey),
       kindName: (k) => this.t(`lib_kind_${k}` as I18nKey),
       size: furnitureSize,
-      previews: this.libPreviews,
     }));
     this.libIndex = { key, entries };
     return entries;
@@ -14282,7 +14029,6 @@ export class Fp3dEditor extends LitElement {
   private renderFurnitureLibrary() {
     const room = this.room;
     const lang = this.hass?.language ?? "en";
-    this.askPreviews();
     return html`<section>
       <h3>${this.t("furniture_add")}</h3>
       <p class="fp3d-sub">${room ? this.t("furniture_into", { room: room.name }) : this.t("furniture_pick_room")}</p>
@@ -14293,7 +14039,6 @@ export class Fp3dEditor extends LitElement {
         .admin=${this.isAdmin}
         .t=${(k: string, v?: Record<string, string | number>) => this.t(k as I18nKey, v)}
         .thumb=${this.libraryThumb}
-        .bundle=${this.libBundle(lang)}
         @library-add=${(e: CustomEvent<{ type: string; mirror?: boolean }>) => this.addFurniture(e.detail.type, !!e.detail.mirror)}
         @library-preview=${(e: CustomEvent<{ type: string | null; element: HTMLElement | null }>) => {
           if (e.detail.type && e.detail.element) void this.showPreview(e.detail.type, e.detail.element);
@@ -14761,90 +14506,6 @@ export class Fp3dEditor extends LitElement {
     </details>`;
   }
 
-  private async loadDiagnostics(): Promise<void> {
-    if (!this.hass) return;
-    try {
-      this._diag = await getDiagnostics(this.hass);
-    } catch {
-      this._diag = "error";
-    }
-  }
-
-  /** Switch the reports, delete them; the main bundle's collector hears about it through a window event. */
-  private async changeDiagnostics(action: "on" | "off" | "delete"): Promise<void> {
-    if (!this.hass || this._diagBusy) return;
-    if (action === "delete" && !confirm(this.t("diag_delete_confirm"))) return;
-    this._diagBusy = true;
-    this._diagNote = "";
-    try {
-      this._diag = action === "delete" ? await deleteDiagnostics(this.hass) : await setDiagnostics(this.hass, action === "on");
-      if (action === "delete") this._diagNote = this.t("diag_deleted");
-      window.dispatchEvent(new CustomEvent("neonplan3d-diagnostics", { detail: { enabled: this._diag.enabled } }));
-    } catch {
-      this._diagNote = this.t(action === "delete" ? "diag_delete_failed" : "save_error");
-    }
-    this._diagBusy = false;
-  }
-
-  /** `open`: shown in its own settings dialog (open from the start). */
-  private renderDiagnostics(open = false) {
-    const d = this._diag;
-    const on = d !== null && d !== "error" && d.enabled;
-    return html`<details
-      class="fp3d-section"
-      ?open=${open}
-      @toggle=${(e: Event) => {
-        if ((e.target as HTMLDetailsElement).open) void this.loadDiagnostics();
-      }}
-    >
-      <summary>${this.t("diag_title")}</summary>
-      <p class="fp3d-sub">${this.t("diag_intro")}</p>
-      <p class="fp3d-sub"><b>${this.t("diag_sent_head")}</b> ${this.t("diag_sent")}</p>
-      <p class="fp3d-sub"><b>${this.t("diag_never_head")}</b> ${this.t("diag_never")}</p>
-      <p class="fp3d-sub">
-        ${this.t("diag_voluntary")}
-        <a href="https://mastershort.de/datenschutz/" target="_blank" rel="noopener noreferrer">${this.t("diag_privacy")}</a>
-      </p>
-      ${d === null
-        ? html`<p class="fp3d-sub">${this.t("loading")}</p>`
-        : d === "error"
-          ? html`<p class="fp3d-sub">${this.t("diag_unavailable")}</p>`
-          : html`<label class="fp3d-check fp3d-wide"
-                ><input type="checkbox" .checked=${on} ?disabled=${this._diagBusy} @change=${(e: Event) => void this.changeDiagnostics((e.target as HTMLInputElement).checked ? "on" : "off")} />
-                ${this.t("diag_switch")}</label
-              >
-              <div class="fp3d-actions">
-                <button class="fp3d-btn" @click=${() => (this._diagView = true)}>${this.t("diag_view")}</button>
-                <button class="fp3d-btn" ?disabled=${this._diagBusy || (!on && !d.can_delete)} @click=${() => void this.changeDiagnostics("delete")}>${this.t("diag_delete")}</button>
-              </div>`}
-      ${this._diagNote ? html`<p class="fp3d-sub">${this._diagNote}</p>` : nothing}
-    </details>`;
-  }
-
-  /** The exact next report as JSON, over the whole editor. */
-  private renderDiagnosticsView() {
-    const d = this._diag;
-    if (!this._diagView || !d || d === "error") return nothing;
-    const on = d.enabled;
-    return html`<div class="fp3d-wv-veil" @click=${(e: Event) => onVeil(e) && (this._diagView = false)}>
-      <div class="fp3d-wv fp3d-diag" role="dialog" aria-label=${this.t("diag_view")}>
-        <h4 class="fp3d-lib-head">${this.t("diag_view_head")}</h4>
-        <pre class="fp3d-diag-json">${JSON.stringify(d.preview, null, 2)}</pre>
-        <p class="fp3d-sub">${this.t(on ? "diag_view_hint_on" : "diag_view_hint_off")}</p>
-        <div class="fp3d-actions"><button class="fp3d-btn fp3d-primary" @click=${() => (this._diagView = false)}>${this.t("close")}</button></div>
-      </div>
-    </div>`;
-  }
-
-  /** Once per editor: is this a Supporter-Pass holder? (Admins only, like the shop connection.) */
-  private checkSupporter(): void {
-    if (this.supporterChecked || !this.hass || !this.isAdmin) return;
-    this.supporterChecked = true;
-    getLicense(this.hass)
-      .then((lic) => (this._supporter = !!(lic.active && lic.supporter)))
-      .catch(() => undefined);
-  }
-
   private async loadHistory(): Promise<void> {
     if (!this.hass) return;
     try {
@@ -14972,7 +14633,6 @@ export class Fp3dEditor extends LitElement {
       @toggle=${(e: Event) => {
         if ((e.target as HTMLDetailsElement).open) {
           void this.loadHistory();
-          this.checkSupporter();
         }
       }}
     >
@@ -14994,28 +14654,11 @@ export class Fp3dEditor extends LitElement {
       <div class="fp3d-actions">
         <button class="fp3d-btn" @click=${() => this.exportPlan(false)}>${this.t("backup_export")}</button>
         <button class="fp3d-btn" title=${this.t("backup_export_share_hint")} @click=${() => this.exportPlan(true)}>${this.t("backup_export_share")}</button>
-        ${this._supporter && this.isAdmin
-          ? html`<button
-              class="fp3d-btn"
-              @click=${() => {
-                // the same file as "Export plan"; the print site reads it
-                this.exportPlan(false);
-                openPrint();
-              }}
-            >
-              ${this.t("print_editor")}
-            </button>`
-          : nothing}
         <label class="fp3d-btn fp3d-upload"
           >${this.t("backup_import")}<input type="file" accept="application/json,.json" @change=${this.importPlan}
         /></label>
       </div>
       <p class="fp3d-sub">${this.t("backup_hint")}</p>
-      ${this._supporter && this.isAdmin ? html`<p class="fp3d-sub">${this.t("print_editor_hint")}</p>` : nothing}
-      <p class="fp3d-sub">
-        ${this.t("backup_other_hint")}
-        <a href=${`https://neonplan3d.mastershort.de/import/?lang=${(this.hass?.language ?? "en").startsWith("de") ? "de" : "en"}`} target="_blank" rel="noopener">${this.t("backup_other")}</a>
-      </p>
       <h4 class="fp3d-lib-head">${this.t("backup_full")}</h4>
       <div class="fp3d-actions">
         <button class="fp3d-btn" ?disabled=${this._backupBusy} @click=${() => this.exportBackup()}>${this._backupBusy ? "…" : this.t("backup_full_export")}</button>
@@ -15260,35 +14903,8 @@ export class Fp3dEditor extends LitElement {
   /** ⚙ Surroundings: the neighbourhood from OpenStreetMap – fetch it once, lay it under the house, show or hide it. */
   private renderSurroundings() {
     const s = this._doc.settings.surroundings ?? null;
-    const lat = this.hass?.config?.latitude;
-    const lon = this.hass?.config?.longitude;
-    const located = typeof lat === "number" && typeof lon === "number" && !(lat === 0 && lon === 0);
-    const radius = this._surrRadius ?? s?.radius ?? 150;
     const north = this._doc.settings.north ?? 0;
     const mid = planMiddle(this._doc) ?? [0, 0];
-    const fetchIt = async () => {
-      if (!located || this._surrBusy) return;
-      this._surrBusy = true;
-      this._surrError = null;
-      try {
-        const osm = await loadOsm();
-        const data = await osm.fetchSurroundings(lat, lon, radius);
-        const own = homeBuilding(data);
-        const place = osm.placeUnderPlan(data, own, this._doc);
-        this.change((d) => {
-          d.settings.surroundings = { on: true, at: Math.round(Date.now() / 1000), own, x: place.x, z: place.z, ...data };
-          d.settings.north = place.north;
-        });
-        // nothing drawn yet: show the house on the map, ready to draw on
-        if (!this.floor?.rooms.length) this.fit();
-      } catch (e) {
-        // the map bundle's own error class is not this bundle's: its kind tells what happened
-        const kind = (e as { kind?: string } | null)?.kind;
-        this._surrError = kind === "busy" || kind === "empty" ? `surround_err_${kind}` : "surround_err_offline";
-      } finally {
-        this._surrBusy = false;
-      }
-    };
     const edit = (fn: (sur: NonNullable<typeof s>, d: Building) => void) =>
       this.change((d) => {
         if (d.settings.surroundings) fn(d.settings.surroundings, d);
@@ -15313,14 +14929,12 @@ export class Fp3dEditor extends LitElement {
         sur.z = Math.round((sur.z + dz) * 100) / 100;
         follow(sur, d);
       });
-    // the aligning lives in the map bundle (loaded once, then at hand)
-    const realign = async () => {
-      const osm = await loadOsm();
+    const realign = () => {
       edit((sur, d) => {
         // null: no house of the map under the plan (moved away from a wrong one by hand) – the home's location then
         // goes to the plan's middle
         const own = sur.own === undefined ? homeBuilding(sur) : sur.own;
-        const place = osm.placeUnderPlan(sur, own, d);
+        const place = placeUnderPlan(sur, own, d);
         sur.own = own;
         sur.x = place.x;
         sur.z = place.z;
@@ -15332,17 +14946,7 @@ export class Fp3dEditor extends LitElement {
     return html`<details class="fp3d-section" open>
       <summary>🗺 ${this.t("surround")}</summary>
       <p class="fp3d-sub">${this.t("surround_hint")}</p>
-      <p class="fp3d-sub">${this.t("surround_privacy")}</p>
-      ${located
-        ? nothing
-        : html`<p class="fp3d-warn">${this.t("surround_no_location")}</p>`}
       <div class="fp3d-form">
-        <label class="fp3d-field"
-          >${this.t("surround_radius")}
-          <select ?disabled=${!this.isAdmin || this._surrBusy} @change=${(e: Event) => (this._surrRadius = Number((e.target as HTMLSelectElement).value))}>
-            ${SURROUND_RADII.map((r) => html`<option value=${r} ?selected=${r === radius}>${this.m(r, 0)}</option>`)}
-          </select></label
-        >
         ${s
           ? html`<label class="fp3d-check fp3d-wide"
               ><input type="checkbox" .checked=${s.on} ?disabled=${!this.isAdmin} @change=${(e: Event) => edit((sur) => (sur.on = (e.target as HTMLInputElement).checked))} />
@@ -15361,12 +14965,8 @@ export class Fp3dEditor extends LitElement {
           : nothing}
       </div>
       <div class="fp3d-actions">
-        <button class="fp3d-btn fp3d-primary" ?disabled=${!this.isAdmin || !located || this._surrBusy} @click=${fetchIt}>
-          ${this._surrBusy ? this.t("surround_loading") : s ? `🗺 ${this.t("surround_reload")}` : `🗺 ${this.t("surround_load")}`}
-        </button>
         ${s ? html`<button class="fp3d-btn" ?disabled=${!this.isAdmin} @click=${() => this.change((d) => (d.settings.surroundings = null))}>${this.t("surround_remove")}</button>` : nothing}
       </div>
-      ${this._surrError ? html`<p class="fp3d-warn">${this.t(this._surrError as I18nKey)}</p>` : nothing}
       ${s
         ? html`<p class="fp3d-sub">
               ${this.t("surround_stats", { buildings: s.buildings.length - hidden, ways: s.ways.length, trees: s.trees.length, date: when })}

@@ -38,7 +38,6 @@ from .const import (
     STORAGE_KEY_BUILDING,
     STORAGE_KEY_HISTORY,
     STORAGE_KEY_IMAGES,
-    STORAGE_KEY_LICENSE,
     STORAGE_KEY_PACKS,
     STORAGE_KEY_PLANS,
     STORAGE_MINOR_VERSION,
@@ -192,7 +191,7 @@ class PlanData:
 
 
 class FloorplanData:
-    """Floor plans, images, packs and the shop connection of one installation."""
+    """Floor plans, images and packs of one installation."""
 
     def __init__(self, hass: HomeAssistant) -> None:
         """Initialise the stores."""
@@ -200,7 +199,6 @@ class FloorplanData:
         self._image_store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY_IMAGES, **_OFF_LOOP)
         self._pack_store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY_PACKS)
         self._plans_store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY_PLANS)
-        self._license_store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY_LICENSE)
         self.main = PlanData(hass, MAIN_PLAN)
         # the plans in their order (the main plan first until the user moves it), and the ones in the bin
         self.index: list[dict[str, Any]] = [_main_entry()]
@@ -212,8 +210,6 @@ class FloorplanData:
         self._images: dict[str, str] = {}
         # imported furniture packs (checked payloads, see packs.py)
         self.packs: list[dict[str, Any]] = []
-        # the shop connection (see license.py): key, licensee, catalog of bought packs, last check
-        self.license: dict[str, Any] = {"key": None, "licensee": None, "catalog": [], "checked_at": None, "error": None}
 
     # the main plan, for everything that knows only one (and for older frontends)
     @property
@@ -241,9 +237,6 @@ class FloorplanData:
         self.packs = list((packs or {}).get("packs", []))
         # a trial pack whose time ran out while Home Assistant was off is not loaded again
         await self.async_drop_expired(dt_util.utcnow())
-        stored_license = await self._license_store.async_load()
-        if stored_license:
-            self.license = {**self.license, **stored_license}
         images = await self._image_store.async_load()
         self._images = dict((images or {}).get("images", {}))
         used: set[str] = set()
@@ -444,10 +437,6 @@ class FloorplanData:
         await self.main.async_snapshot()
         await self.async_restore_packs(packs)
         return await self.main.async_save_building(building)
-
-    async def async_save_license(self) -> None:
-        """Keep the shop connection."""
-        await self._license_store.async_save(self.license)
 
     def expired_packs(self, now: datetime) -> list[str]:
         """The trial packs whose time has run out (see packs.valid_until); packs without an end never are."""

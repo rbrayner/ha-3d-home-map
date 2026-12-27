@@ -55,3 +55,11 @@ test("the entities of a pack item's live parts are watched: a dishwasher's door 
   const ids = watchedEntities(hass, b, { openings, furniture, heat: false, warnings: [], weatherEntityId: null });
   assert.ok(ids.includes("binary_sensor.spueler_tuer"));
 });
+
+test("a lock on the map, and the lock of a door, are watched: time travel shows their past", () => {
+  const { hass, b, openings, furniture } = setup();
+  b.floors[0].placements.push({ entity_id: "lock.placed", x: 1, z: 2, y: null });
+  openings.set("d", { cover: null, contact: null, tilt: null, lock: "lock.door" });
+  const ids = watchedEntities(hass, b, { openings, furniture, heat: false, warnings: [], weatherEntityId: null });
+  assert.ok(ids.includes("lock.placed") && ids.includes("lock.door"));
+});

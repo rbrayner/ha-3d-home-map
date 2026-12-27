@@ -13,7 +13,6 @@ STORAGE_KEY_BUILDING = f"{DOMAIN}.building"
 STORAGE_KEY_IMAGES = f"{DOMAIN}.images"
 STORAGE_KEY_HISTORY = f"{DOMAIN}.history"
 STORAGE_KEY_PACKS = f"{DOMAIN}.packs"
-STORAGE_KEY_LICENSE = f"{DOMAIN}.license"
 # the index of the floor plans (names, order, where they stand on the property, the bin); the first plan, "main",
 # is the one every installation had before and stays in the stores above, each further plan has stores of its own
 # (STORAGE_KEY_BUILDING + "." + id, STORAGE_KEY_HISTORY + "." + id)
@@ -22,10 +21,6 @@ MAIN_PLAN = "main"
 # a deleted plan waits this many days in the bin before its stores are removed
 PLAN_TRASH_DAYS = 30
 MAX_PLANS = 50
-# opt-in usage and error reports (see diagnostics_report.py)
-STORAGE_KEY_DIAGNOSTICS = f"{DOMAIN}.diagnostics"
-# hass.data key of the reporter
-DATA_DIAGNOSTICS = f"{DOMAIN}_diagnostics"
 
 # restore points: at most this many, and a new one only after this pause since the last one
 HISTORY_MAX = 20

@@ -2,9 +2,8 @@
 // ⚙ Settings → Fun packs. A pack not installed yet tells how to get it (it waits in the customer account, or a free
 // account brings it); installing stays on the extensions page with the shop.
 import { css, html, LitElement, nothing } from "lit";
-import { getLicense } from "../api.ts";
 import { entityName } from "../devices.ts";
-import { FUN, registerUrl, released, unlockedFeatures } from "../features.ts";
+import { FUN, ORIGINAL_URL, released, unlockedFeatures } from "../features.ts";
 import { translate, type I18nKey } from "../i18n.ts";
 import { DOG_BREEDS, PET_FURS_OF, type Building, type Pet } from "../model.ts";
 import type { FurniturePack } from "../packs.ts";
@@ -19,7 +18,6 @@ export class Fp3dFunPacks extends LitElement {
     packs: { attribute: false },
     admin: { type: Boolean },
     edit: { attribute: false },
-    _connected: { state: true },
   };
 
   declare hass: HomeAssistant | undefined;
@@ -28,15 +26,12 @@ export class Fp3dFunPacks extends LitElement {
   declare admin: boolean;
   /** Changes the plan (the editor's own change, so it can be undone and is saved). */
   declare edit: ((fn: (b: Building) => void) => void) | null;
-  private declare _connected: boolean | null;
-  private asked = false;
 
   constructor() {
     super();
     this.building = null;
     this.admin = false;
     this.edit = null;
-    this._connected = null;
   }
 
   private get isAdmin(): boolean {
@@ -52,14 +47,6 @@ export class Fp3dFunPacks extends LitElement {
   }
 
   protected render() {
-    // whether the installation is connected to a customer account (a pack not installed yet waits there)
-    if (!this.asked && this.hass) {
-      this.asked = true;
-      getLicense(this.hass).then(
-        (l) => (this._connected = !!l.active),
-        () => (this._connected = false),
-      );
-    }
     return this.renderFun(unlockedFeatures(this.packs ?? []));
   }
 
@@ -133,19 +120,12 @@ export class Fp3dFunPacks extends LitElement {
     </section>`;
   }
 
-  /**
-   * A fun pack not installed yet: connected, it is already in the customer account and waits among the packs above;
-   * not connected, a free customer account brings it (key by e-mail after the address is confirmed).
-   */
+  /** A fun pack not installed yet: it comes from the original project, as a pack file to import. */
   private renderFunLocked(icon: string, name: string, feature: string) {
-    const connected = !!this._connected;
     return html`<div class="fp3d-ext-feature">
       <b>${icon} ${name}</b>
       <span class="fp3d-sub">${feature}</span>
-      ${connected
-        ? html`<span class="fp3d-sub"><b>${this.t("fun_in_account")}</b></span>`
-        : html`<span class="fp3d-sub">${this.t("fun_register_steps")}</span>
-            <span class="fp3d-ext-links"><a class="fp3d-ext-link" href=${registerUrl(this.hass?.language)} target="_blank" rel="noopener">${this.t("fun_register")}</a></span>`}
+      <span class="fp3d-ext-links"><a class="fp3d-ext-link" href=${ORIGINAL_URL} target="_blank" rel="noopener">${this.t("pro_unlock")}</a></span>
     </div>`;
   }
 

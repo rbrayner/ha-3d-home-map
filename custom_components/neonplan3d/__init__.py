@@ -14,7 +14,7 @@ from homeassistant.components.http import HomeAssistantView
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers.event import async_call_later, async_track_time_interval
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.http import KEY_HASS
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
@@ -30,7 +30,6 @@ from .card_resource import (
     remove_loader,
 )
 from .const import (
-    DATA_DIAGNOSTICS,
     DOMAIN,
     MAIN_BUNDLE,
     PANEL_COMPONENT,
@@ -39,8 +38,6 @@ from .const import (
     PANEL_URL_PATH,
     URL_BASE,
 )
-from .diagnostics_report import DiagnosticsReporter
-from .license import REFRESH_INTERVAL, async_refresh_quietly, first_check_delay
 from .locate.service import DATA_LOCATE, LocateService
 from .storage import FloorplanData
 from .voice import async_remove_sentences, async_setup_voice, async_unload_voice
@@ -131,24 +128,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await data.async_load()
     hass.data[DOMAIN] = data
 
-    # with a shop key, bought packs are checked for updates once a day (never needed for what is installed)
-    async def _check(_now) -> None:
-        await async_refresh_quietly(hass, data)
-
-    entry.async_on_unload(async_track_time_interval(hass, _check, REFRESH_INTERVAL))
-    entry.async_on_unload(async_call_later(hass, first_check_delay(data.license), _check))
-
-    # the packs of a free trial end at their "valid_until": looked at every hour, here only (no shop is asked)
+    # the packs of a free trial end at their "valid_until": looked at every hour, here only
     async def _expire(_now) -> None:
         await data.async_drop_expired(dt_util.utcnow())
 
     entry.async_on_unload(async_track_time_interval(hass, _expire, EXPIRE_INTERVAL))
-
-    # opt-in usage and error reports: inert (nothing is sent) unless the user switched them on
-    reporter = DiagnosticsReporter(hass, data)
-    await reporter.async_load()
-    hass.data[DATA_DIAGNOSTICS] = reporter
-    entry.async_on_unload(reporter.start())
 
     # locating (who and what is where, from the Bluetooth scanners): idle unless an admin switched it on
     locate = LocateService(hass)
@@ -196,7 +180,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if (locate := hass.data.pop(DATA_LOCATE, None)) is not None:
         locate.stop()
     hass.data.pop(DOMAIN, None)
-    hass.data.pop(DATA_DIAGNOSTICS, None)
     return True
 
 

@@ -3,7 +3,6 @@
 import { zonesOf, type Building } from "./model.ts";
 import { roomsOnly, shownRoomIds } from "./rooms-filter.ts";
 import { confirmEntities, haNavigate } from "./devices.ts";
-import { countView } from "./diagnostics.ts";
 import { css, html, LitElement, nothing, type PropertyValues } from "lit";
 import { BuildingController } from "./building-controller.ts";
 import { MAIN_PLAN } from "./api.ts";
@@ -270,7 +269,6 @@ export class Floorplan3dCard extends LitElement {
 
   connectedCallback(): void {
     super.connectedCallback();
-    if (!this.preview) countView("card");
     // a new card put up by a dashboard rebuild carries on where the card it replaces was (#1386)
     if (!this.hasUpdated && !this.preview && this.yaml) this.carried = carriedView(keptViews, JSON.stringify(this.yaml), Date.now());
     document.addEventListener("fullscreenchange", this.onFullscreen);

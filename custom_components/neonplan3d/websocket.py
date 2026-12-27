@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
 import contextlib
 import json
 import time
@@ -11,15 +10,14 @@ from typing import Any
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import instance_id
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.loader import async_get_integration
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
-from . import license as lic
 from .const import (
     DATA_ASK,
-    DATA_DIAGNOSTICS,
     DATA_VOICE,
     DOMAIN,
     MAIN_PLAN,
@@ -30,10 +28,9 @@ from .const import (
     SIGNAL_RELOAD,
     SIGNAL_STYLE,
 )
-from .diagnostics_report import DiagnosticsError, DiagnosticsReporter
 from .locate.recorder import ws_locate_rec
 from .locate.ws import COMMANDS as LOCATE_COMMANDS
-from .packs import MAX_PACK_SIZE, PackError, expired, module_sha, parts_of, verify_pack
+from .packs import MAX_PACK_SIZE, PackError, expired, fingerprint, module_sha, parts_of, verify_pack
 from .schema import BUILDING_SCHEMA, IMAGE_DATA, empty_building
 from .screens import KINDS, screens_of
 from .storage import FloorplanData, PlanData, complete
@@ -57,6 +54,11 @@ _SITE = vol.Any(
         }
     ),
 )
+
+
+async def async_instance_fingerprint(hass: HomeAssistant) -> str:
+    """This installation's fingerprint: what a bound pack carries. It stays in Home Assistant."""
+    return fingerprint(await instance_id.async_get(hass))
 
 
 @callback
@@ -84,22 +86,12 @@ def async_register_commands(hass: HomeAssistant) -> None:
         ws_packs_list,
         ws_packs_import,
         ws_packs_remove,
-        ws_packs_install,
         ws_modules_code,
         ws_modules_review,
         ws_modules_approve,
-        ws_license_get,
-        ws_license_activate,
-        ws_license_remove,
-        ws_license_refresh,
-        ws_license_trial_start,
         ws_backup_export,
         ws_backup_import,
         ws_timetravel_history,
-        ws_diagnostics_get,
-        ws_diagnostics_set,
-        ws_diagnostics_delete,
-        ws_diagnostics_client,
         ws_voice_subscribe,
         ws_screens_list,
         ws_screens_reload,
@@ -108,7 +100,6 @@ def async_register_commands(hass: HomeAssistant) -> None:
         ws_voice_settings_set,
         ws_voice_converse,
         ws_locate_rec,
-        ws_previews_get,
     ):
         websocket_api.async_register_command(hass, command)
     for command in LOCATE_COMMANDS:
@@ -561,7 +552,7 @@ async def ws_packs_import(hass: HomeAssistant, connection: websocket_api.ActiveC
     if (data := _data(hass, connection, msg)) is None:
         return
     try:
-        payload = verify_pack(msg["pack"], instance=await lic.async_instance_fingerprint(hass), now=dt_util.utcnow())
+        payload = verify_pack(msg["pack"], instance=await async_instance_fingerprint(hass), now=dt_util.utcnow())
     except PackError as err:
         connection.send_error(msg["id"], err.code, err.detail or err.code)
         return
@@ -592,98 +583,6 @@ async def ws_packs_remove(hass: HomeAssistant, connection: websocket_api.ActiveC
         connection.send_error(msg["id"], "not_found", "Pack not found")
         return
     connection.send_result(msg["id"])
-
-
-# ---------------------------------------------------------------------------- shop connection
-
-
-async def _license_call(
-    hass: HomeAssistant,
-    connection: websocket_api.ActiveConnection,
-    msg: dict[str, Any],
-    call: Callable[[FloorplanData], Awaitable[dict[str, Any]]],
-) -> None:
-    """Run a shop call and answer with its status, or with the shop's error code."""
-    if (data := _data(hass, connection, msg)) is None:
-        return
-    try:
-        connection.send_result(msg["id"], await call(data))
-    except lic.LicenseError as err:
-        connection.send_error(msg["id"], err.code, err.detail or err.code)
-
-
-@websocket_api.websocket_command({vol.Required("type"): "neonplan3d/license/get"})
-@websocket_api.require_admin
-@websocket_api.async_response
-async def ws_license_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    """The installation's fingerprint, the key's state and the catalog of bought packs."""
-    if (data := _data(hass, connection, msg)) is None:
-        return
-    # a trial that ended: its packs go now, not only with the next check
-    await data.async_drop_expired(dt_util.utcnow())
-    connection.send_result(msg["id"], lic.status(data, await lic.async_instance_fingerprint(hass)))
-
-
-@websocket_api.websocket_command(
-    {vol.Required("type"): "neonplan3d/license/activate", vol.Required("key"): vol.All(str, vol.Length(max=40))}
-)
-@websocket_api.require_admin
-@websocket_api.async_response
-async def ws_license_activate(
-    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
-) -> None:
-    """Bind this installation to a customer key at the shop and keep the key."""
-    await _license_call(hass, connection, msg, lambda data: lic.async_activate(hass, data, msg["key"]))
-
-
-@websocket_api.websocket_command({vol.Required("type"): "neonplan3d/license/remove"})
-@websocket_api.require_admin
-@websocket_api.async_response
-async def ws_license_remove(
-    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
-) -> None:
-    """Forget the key (installed packs stay)."""
-    await _license_call(hass, connection, msg, lambda data: lic.async_remove(hass, data))
-
-
-@websocket_api.websocket_command({vol.Required("type"): "neonplan3d/license/refresh"})
-@websocket_api.require_admin
-@websocket_api.async_response
-async def ws_license_refresh(
-    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
-) -> None:
-    """Ask the shop again now (new purchases, updates of installed packs)."""
-    await _license_call(hass, connection, msg, lambda data: lic.async_refresh(hass, data))
-
-
-@websocket_api.websocket_command({vol.Required("type"): "neonplan3d/license/trial_start"})
-@websocket_api.require_admin
-@websocket_api.async_response
-async def ws_license_trial_start(
-    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
-) -> None:
-    """Start the free trial of all extensions for this key and installation and install what it brings."""
-    await _license_call(hass, connection, msg, lambda data: lic.async_start_trial(hass, data))
-
-
-@websocket_api.websocket_command({vol.Required("type"): "neonplan3d/previews/get"})
-@websocket_api.require_admin
-@websocket_api.async_response
-async def ws_previews_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    """Pictures and names of the shop's furniture (for the library's locked cards); empty while the shop is away."""
-    connection.send_result(msg["id"], await lic.async_fetch_previews(hass))
-
-
-@websocket_api.websocket_command(
-    {vol.Required("type"): "neonplan3d/packs/install", vol.Required("pack_id"): vol.All(str, vol.Length(max=64))}
-)
-@websocket_api.require_admin
-@websocket_api.async_response
-async def ws_packs_install(
-    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
-) -> None:
-    """Fetch a bought pack from the shop, signed for this installation, and keep it."""
-    await _license_call(hass, connection, msg, lambda data: lic.async_install(hass, data, msg["pack_id"]))
 
 
 # ---------------------------------------------------------------------------- backup
@@ -748,7 +647,7 @@ async def ws_backup_import(
     except vol.Invalid as err:
         connection.send_error(msg["id"], "invalid_format", str(err))
         return
-    instance = await lic.async_instance_fingerprint(hass)
+    instance = await async_instance_fingerprint(hass)
     now = dt_util.utcnow()
     packs: list[dict[str, Any]] = []
     skipped: list[dict[str, str]] = []
@@ -788,98 +687,6 @@ async def ws_backup_import(
             "skipped": skipped,
         },
     )
-
-
-# ---------------------------------------------------------------------------- opt-in diagnostics
-
-
-def _reporter(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> DiagnosticsReporter | None:
-    reporter: DiagnosticsReporter | None = hass.data.get(DATA_DIAGNOSTICS)
-    if reporter is None:
-        connection.send_error(msg["id"], "not_loaded", "NeonPlan 3D is not set up")
-    return reporter
-
-
-@websocket_api.websocket_command({vol.Required("type"): "neonplan3d/diagnostics/get"})
-@websocket_api.require_admin
-@callback
-def ws_diagnostics_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    """Whether the reports are on, and the exact next daily report."""
-    if (reporter := _reporter(hass, connection, msg)) is None:
-        return
-    connection.send_result(msg["id"], reporter.status())
-
-
-@websocket_api.websocket_command({vol.Required("type"): "neonplan3d/diagnostics/set", vol.Required("enabled"): bool})
-@websocket_api.require_admin
-@websocket_api.async_response
-async def ws_diagnostics_set(
-    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
-) -> None:
-    """Switch the reports on or off."""
-    if (reporter := _reporter(hass, connection, msg)) is None:
-        return
-    await reporter.async_set_enabled(msg["enabled"])
-    connection.send_result(msg["id"], reporter.status())
-
-
-@websocket_api.websocket_command({vol.Required("type"): "neonplan3d/diagnostics/delete"})
-@websocket_api.require_admin
-@websocket_api.async_response
-async def ws_diagnostics_delete(
-    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
-) -> None:
-    """Delete what was sent under our id on the server, forget the id and switch off."""
-    if (reporter := _reporter(hass, connection, msg)) is None:
-        return
-    try:
-        await reporter.async_delete()
-    except DiagnosticsError as err:
-        connection.send_error(msg["id"], err.code, "The NeonPlan server could not be reached")
-        return
-    connection.send_result(msg["id"], reporter.status())
-
-
-_DIAG_CLIENT = vol.Schema(
-    {
-        vol.Optional("device"): vol.All(str, vol.Length(max=20)),
-        vol.Optional("browser"): vol.All(str, vol.Length(max=60)),
-        vol.Optional("os"): vol.All(str, vol.Length(max=60)),
-        vol.Optional("low_end"): vol.Any(None, bool),
-        vol.Optional("render_scale"): vol.Any(None, vol.Coerce(float)),
-        vol.Optional("fps"): vol.Any(None, vol.Coerce(float)),
-        vol.Optional("fps_n"): int,
-        vol.Optional("gpu_tier"): vol.Any(None, vol.All(str, vol.Length(max=10))),
-        vol.Optional("views"): vol.All({vol.All(str, vol.Length(max=20)): int}, vol.Length(max=20)),
-    }
-)
-_DIAG_ERROR = vol.Schema(
-    {
-        vol.Required("msg"): vol.All(str, vol.Length(max=1000)),
-        vol.Required("where"): vol.All(str, vol.Length(max=200)),
-        vol.Optional("count", default=1): int,
-        vol.Optional("version", default=""): vol.All(str, vol.Length(max=40)),
-    }
-)
-
-
-@websocket_api.websocket_command(
-    {
-        vol.Required("type"): "neonplan3d/diagnostics/client",
-        vol.Optional("client"): vol.Any(None, _DIAG_CLIENT),
-        vol.Optional("errors", default=list): vol.All([_DIAG_ERROR], vol.Length(max=50)),
-    }
-)
-@callback
-def ws_diagnostics_client(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    """A frontend's aggregate and errors (any user: the wall tablets report too). Ignored while the
-    reports are off; the answer tells the frontend whether to collect at all."""
-    reporter: DiagnosticsReporter | None = hass.data.get(DATA_DIAGNOSTICS)
-    if reporter is None or not reporter.enabled:
-        connection.send_result(msg["id"], {"enabled": False})
-        return
-    reporter.add_client(msg.get("client"), msg.get("errors"))
-    connection.send_result(msg["id"], {"enabled": True})
 
 
 @websocket_api.websocket_command(

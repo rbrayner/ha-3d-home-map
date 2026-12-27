@@ -2,85 +2,17 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Building, Surroundings, Vec2 } from "./model.ts";
 import { emptyBuilding, newFloor } from "./model.ts";
-import { buildingHeight, clipLine, fetchSurroundings, parseHeight, parseOverpass, simplify, SurroundError, toMetres, wayKind } from "./surround-fetch.ts";
 import { placeUnderPlan } from "./surround-align.ts";
 import { hiddenBuildings, homeBuilding, mapToPlan, ownUnderPlan, placedSurroundings, turnMap } from "./surroundings.ts";
 
 const LAT = 48.137;
 const LON = 11.575;
-/** A point `e` metres east and `n` metres north of the origin, as OSM gives it. */
-function ll(e: number, n: number) {
-  const k = Math.PI / 180;
-  return { lat: LAT + n / (6378137 * k), lon: LON + e / (6378137 * k * Math.cos(LAT * k)) };
-}
-
 function house(rooms: [number, number, number, number][], north = 0): Building {
   const b = emptyBuilding();
   b.settings.north = north;
   b.floors = [{ ...newFloor("eg", "EG", 0), rooms: rooms.map(([x0, z0, x1, z1], i) => ({ id: `r${i}`, name: `r${i}`, area_id: null, floor_material: "wood", points: [[x0, z0], [x1, z0], [x1, z1], [x0, z1]] as Vec2[] })) }];
   return b;
 }
-
-test("map metres: east and north of the origin, to the centimetre", () => {
-  const p = ll(30, -12);
-  const [e, n] = toMetres(LAT, LON, p.lat, p.lon);
-  assert.ok(Math.abs(e - 30) < 0.02 && Math.abs(n + 12) < 0.02);
-});
-
-test("heights come from the height tag, the storeys, or the kind of building", () => {
-  assert.equal(parseHeight("12"), 12);
-  assert.equal(parseHeight("12,5 m"), 12.5);
-  assert.ok(Math.abs(parseHeight("10'")! - 3.048) < 1e-9);
-  assert.equal(parseHeight("tall"), null);
-  assert.equal(buildingHeight({ building: "house", height: "8.5" }), 8.5);
-  assert.equal(buildingHeight({ building: "house", "building:levels": "2" }), 7.5);
-  assert.equal(buildingHeight({ building: "garage" }), 3);
-  assert.equal(buildingHeight({ building: "apartments" }), 14);
-  assert.equal(buildingHeight({ building: "yes" }), 7);
-});
-
-test("streets, paths, railways and streams get their kind and width; tunnels and plans are left out", () => {
-  assert.deepEqual(wayKind({ highway: "residential" }), { k: "road", w: 6 });
-  assert.deepEqual(wayKind({ highway: "footway" }), { k: "path", w: 1.8 });
-  assert.deepEqual(wayKind({ highway: "primary", width: "12" }), { k: "road", w: 12 });
-  // a plan stores at most 60 m: a wider river (or a width mapped in centimetres) must not stop the saving
-  assert.deepEqual(wayKind({ highway: "residential", width: "120" }), { k: "road", w: 60 });
-  assert.deepEqual(wayKind({ waterway: "river", width: "120" }), { k: "water", w: 60 });
-  assert.deepEqual(wayKind({ railway: "rail" }), { k: "rail", w: 3 });
-  assert.deepEqual(wayKind({ waterway: "stream" }), { k: "water", w: 2 });
-  assert.equal(wayKind({ highway: "proposed" }), null);
-  assert.equal(wayKind({ highway: "primary", tunnel: "yes" }), null);
-  assert.equal(wayKind({ building: "yes" }), null);
-});
-
-test("simplifying keeps the corners and drops points on a straight line", () => {
-  const out = simplify([[0, 0], [5, 0.02], [10, 0], [10, 10]]);
-  assert.deepEqual(out, [[0, 0], [10, 0], [10, 10]]);
-});
-
-test("an Overpass answer becomes buildings, ways, areas and trees in map metres; far things stay out", () => {
-  const ring = (pts: [number, number][]) => [...pts, pts[0]].map(([e, n]) => ll(e, n));
-  const data = {
-    elements: [
-      { type: "way" as const, tags: { building: "house", "building:levels": "2" }, geometry: ring([[-5, -4], [5, -4], [5, 4], [-5, 4]]) },
-      { type: "way" as const, tags: { building: "garage" }, geometry: ring([[20, 0], [26, 0], [26, 6], [20, 6]]) },
-      { type: "relation" as const, tags: { building: "apartments" }, members: [{ type: "way", role: "outer", geometry: ring([[40, 40], [60, 40], [60, 60], [40, 60]]) }] },
-      { type: "way" as const, tags: { building: "yes" }, geometry: ring([[900, 900], [910, 900], [910, 910]]) },
-      { type: "way" as const, tags: { highway: "residential" }, geometry: [ll(-50, -15), ll(50, -15)] },
-      { type: "way" as const, tags: { leisure: "park" }, geometry: ring([[-60, 20], [-30, 20], [-30, 50], [-60, 50]]) },
-      { type: "node" as const, tags: { natural: "tree" }, ...ll(10, 10) },
-      { type: "node" as const, tags: { natural: "tree" }, ...ll(800, 0) },
-    ],
-  };
-  const s = parseOverpass(data as unknown as Parameters<typeof parseOverpass>[0], LAT, LON, 150);
-  assert.equal(s.buildings.length, 3);
-  assert.equal(s.buildings[0].p.length, 4, "the closing point is dropped");
-  assert.equal(s.buildings[0].h, 7.5);
-  assert.equal(s.buildings[2].h, 14);
-  assert.deepEqual(s.ways.map((w) => w.k), ["road"]);
-  assert.deepEqual(s.areas.map((a) => a.k), ["green"]);
-  assert.equal(s.trees.length, 1);
-});
 
 const base = (buildings: Surroundings["buildings"]): Surroundings => ({ on: true, lat: LAT, lon: LON, at: 0, radius: 150, x: 0, z: 0, own: null, buildings, ways: [], areas: [], trees: [] });
 
@@ -257,23 +189,6 @@ test("moved by hand off a neighbour taken as the own house: it shows again, the 
   assert.equal(ownUnderPlan(back, empty), undefined);
 });
 
-test("a busy server is asked again after a pause, then the answer is read", async () => {
-  const answers = [new Response("busy", { status: 504 }), new Response(JSON.stringify({ elements: [{ type: "way", tags: { highway: "residential" }, geometry: [ll(-10, 0), ll(10, 0)] }] }), { status: 200 })];
-  const pauses: number[] = [];
-  const out = await fetchSurroundings(LAT, LON, 100, undefined, (async () => answers.shift()!) as typeof fetch, async (ms) => void pauses.push(ms));
-  assert.equal(out.ways.length, 1);
-  assert.deepEqual(pauses, [4000]);
-});
-
-test("no map server reached, or an empty map, is told apart", async () => {
-  const fail = (async () => {
-    throw new TypeError("network");
-  }) as typeof fetch;
-  await assert.rejects(fetchSurroundings(LAT, LON, 100, undefined, fail), (e: unknown) => e instanceof SurroundError && e.kind === "offline");
-  const empty = (async () => new Response(JSON.stringify({ elements: [] }), { status: 200 })) as typeof fetch;
-  await assert.rejects(fetchSurroundings(LAT, LON, 100, undefined, empty), (e: unknown) => e instanceof SurroundError && e.kind === "empty");
-});
-
 test("turning the map about the house keeps every map point at the same distance from the house's middle", () => {
   const s = { x: 3, z: -2 };
   const mid: Vec2 = [6, 4];
@@ -286,29 +201,6 @@ test("turning the map about the house keeps every map point at the same distance
   // a quarter turn clockwise: what lay to the right of the middle lies below it
   const right = turnMap({ x: 16, z: 4 }, 0, 90, mid);
   assert.ok(Math.abs(right.x - 6) < 0.01 && Math.abs(right.z - 14) < 0.01);
-});
-
-test("a stream reaching kilometres away is cut at the neighbourhood; a far field is cut at its square (#1121)", () => {
-  const data = {
-    elements: [
-      { type: "way", tags: { waterway: "stream" }, geometry: [{ lat: 0, lon: 0 }, { lat: 0, lon: 0.02 }] },
-      { type: "way", tags: { landuse: "forest" }, geometry: [{ lat: -0.001, lon: -0.001 }, { lat: -0.001, lon: 0.03 }, { lat: 0.001, lon: 0.03 }, { lat: 0.001, lon: -0.001 }] },
-    ],
-  };
-  const s = parseOverpass(data as unknown as Parameters<typeof parseOverpass>[0], 0, 0, 150);
-  const far = (pts: number[][]) => Math.max(...pts.map((p) => Math.hypot(p[0], p[1])));
-  assert.equal(s.ways.length, 1);
-  assert.ok(far(s.ways[0].p) <= 150 * 1.15 + 0.01, "the stream ends at the circle");
-  assert.ok(far(s.ways[0].p) > 150, "and reaches it");
-  for (const a of s.areas) for (const p of a.p) assert.ok(Math.abs(p[0]) <= 225.01 && Math.abs(p[1]) <= 225.01);
-  assert.equal(s.areas.length, 1, "the field stays, cut");
-});
-
-test("cutting a line at a circle keeps the parts inside, each crossing cut at the rim", () => {
-  const parts = clipLine([[-300, 0], [300, 0], [300, 10], [0, 10]], 100);
-  assert.equal(parts.length, 2);
-  assert.deepEqual(parts[0].map((p) => p.map((v) => Math.round(v))), [[-100, 0], [100, 0]]);
-  assert.equal(Math.round(parts[1][0][0]), 99);
 });
 
 test("the ground under the map: one square around the home, with a hole only around what lies below the ground (#1320)", () => {

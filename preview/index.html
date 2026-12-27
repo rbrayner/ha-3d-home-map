@@ -387,7 +387,6 @@
             }
             case "neonplan3d/timetravel/history":
               // the time travel: an invented week of the demo household (?tt=07:42 or ?tt=-3h opens it there)
-              if (params.has("nopro")) throw { code: "not_unlocked", message: "Time travel is a Pro add-on" };
               return demoHistory(msg, hass.states);
             case "history/history_during_period": {
               // invented motion of the last half hour: hall, kitchen, then the living-room camera

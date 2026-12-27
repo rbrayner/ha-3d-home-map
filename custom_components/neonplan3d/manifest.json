@@ -5,10 +5,10 @@
   "codeowners": ["@Mastershort"],
   "config_flow": true,
   "dependencies": ["frontend", "http", "panel_custom", "websocket_api"],
-  "documentation": "https://neonplan.app/manual/",
+  "documentation": "https://github.com/rbrayner/ha-3d-home-map",
   "integration_type": "service",
   "iot_class": "calculated",
-  "issue_tracker": "https://github.com/mastershort/neonplan3d/issues",
+  "issue_tracker": "https://github.com/rbrayner/ha-3d-home-map/issues",
   "requirements": [],
   "single_config_entry": true,
   "version": "4.3.1"

@@ -3,7 +3,7 @@
 import { formatImperial, lengthUnit, parseLength } from "./units.ts";
 import { css, html, LitElement, nothing, type PropertyValues } from "lit";
 import { BuildingController, startView } from "./building-controller.ts";
-import { countView, deviceClass } from "./diagnostics.ts";
+import { deviceClass } from "./device-class.ts";
 import type { NowInput, NowTarget } from "./now.ts";
 import type { NowMode } from "./components/now-list.ts";
 import "./components/phone-shell.ts";
@@ -36,14 +36,12 @@ import { confirmEntities, defaultHeight, entityName, kindOf } from "./devices.ts
 import { canLift, ENERGY_DEVICES, zonesOf, type LampMount } from "./model.ts";
 import { houseTool, isToMirror, mirrorChannel, mirrorId, type FromMirror, type MirrorView } from "./mirror.ts";
 import { mountBase, packsVersion } from "./packs.ts";
-import { hasFeature, labOn, registerUrl, released, shopUrl, UNRELEASED } from "./features.ts";
-import { markTrialNote, seenTrialNotes, trialDate, trialNote, trialOffered, type Trial } from "./trial.ts";
+import { hasFeature, labOn, released } from "./features.ts";
 import { mountLocateLab } from "./locate-lab.ts";
 import { directorOnHere } from "./director.ts";
 import { loadVoice, micProbeDone, screenName, voiceOnHere } from "./load-voice.ts";
 import type { ClockPos } from "./card-config.ts";
-import { getLicense, MAIN_PLAN, unseenOffers, unseenUpdates } from "./api.ts";
-import { markPrintSeen, printDot, printSeen } from "./print.ts";
+import { MAIN_PLAN } from "./api.ts";
 import { TimeTravel } from "./load-timetravel.ts";
 import type { HistorySpec } from "./timetravel/types.ts";
 import type { Feature } from "./features.ts";
@@ -79,14 +77,6 @@ export class Floorplan3dPanel extends LitElement {
     route: { attribute: false },
     panel: { attribute: false },
     _mode: { state: true },
-    _newOffers: { state: true },
-    _printDot: { state: true },
-    _readyPacks: { state: true },
-    _shopConnected: { state: true },
-    _trial: { state: true },
-    _focusTrial: { state: true },
-    _trialNote: { state: true },
-    _giftLater: { state: true },
     _showOpen: { state: true },
     _editorReady: { state: true },
     _floorId: { state: true },
@@ -143,25 +133,8 @@ export class Floorplan3dPanel extends LitElement {
   declare route: unknown;
   declare panel: unknown;
   private declare _mode: Mode;
-  /** Shop offers not seen yet (a dot on the extensions tab). */
-  private declare _newOffers: number;
-  /** Supporters who have not opened the extensions page since NeonPlan Print came: a "new" dot on its tab. */
-  private declare _printDot: boolean;
-  /** Bought packs waiting here: updates and packs not installed yet (a gift such as a fun pack too). */
-  private declare _readyPacks: number;
-  /** Whether this installation is connected to the shop (null until known). */
-  private declare _shopConnected: boolean | null;
-  /** The free trial of all extensions as the shop last told it (null without a key or before it is known). */
-  private declare _trial: Trial | null;
-  /** A locked Pro feature led to the extensions page with the trial on offer: when (the page shows its card first). */
-  private declare _focusTrial: number;
-  /** The one-time note before or after the end of the trial shown on this visit (see trial.ts). */
-  private declare _trialNote: "ending" | "ended" | null;
-  /** "Later" on the gift notice: gone for this visit. */
-  private declare _giftLater: boolean;
   /** The view's "Show" menu (walls, floors, heat map, names, trail, cameras, weather) is open. */
   private declare _showOpen: boolean;
-  private offersChecked = false;
   /** The editor bundle is loaded (it is fetched the first time the editor opens). */
   private declare _editorReady: boolean;
   private declare _floorId: string | null;
@@ -268,14 +241,6 @@ export class Floorplan3dPanel extends LitElement {
     super();
     this.narrow = false;
     this._mode = "view";
-    this._newOffers = 0;
-    this._printDot = false;
-    this._readyPacks = 0;
-    this._shopConnected = null;
-    this._trial = null;
-    this._focusTrial = 0;
-    this._trialNote = null;
-    this._giftLater = false;
     this._showOpen = false;
     this._editorReady = !!customElements.get("fp3d-editor");
     this._floorId = null;
@@ -376,8 +341,6 @@ export class Floorplan3dPanel extends LitElement {
     this.tt.stop();
     if (mode === "view") void this.data.flush();
     this._mode = mode;
-    if (mode === "extensions") this.printOpened();
-    countView(mode);
   }
 
   private onRoomTap(e: CustomEvent<{ floorId: string; roomId: string | null }>): void {
@@ -859,48 +822,9 @@ export class Floorplan3dPanel extends LitElement {
   /** A card template to open once the panel knows the user (from a link, see connectedCallback). */
   private pendingTemplate: string | null = null;
 
-  /** Once per page: are there shop offers the admin has not seen yet? (Only with a shop key.) */
-  private checkOffers(): void {
-    if (this.offersChecked || !this.hass?.user?.is_admin) return;
-    this.offersChecked = true;
-    getLicense(this.hass)
-      .then((lic) => {
-        this._shopConnected = !!lic.active;
-        this.takeTrial(lic.active ? (lic.trial ?? null) : null);
-        // "3 new" (shop offers) only for customers who bought something: a free user is not nudged on the tab, the
-        // offers still wait under Extensions (fun packs and taster packs are gifts, not purchases)
-        const bought = (lic.packs ?? []).some((p) => !/^(mastershort\.)?fun_|_sample$/.test(p.id));
-        this._newOffers = lic.active && bought ? unseenOffers(lic.offers ?? []).length : 0;
-        this._printDot = printDot(!!(lic.active && lic.supporter), printSeen());
-        if (this._mode === "extensions") this.printOpened();
-        this._readyPacks = lic.active ? unseenUpdates(lic.updates ?? []).length + (lic.packs ?? []).filter((p) => p.installed === null).length : 0;
-      })
-      .catch(() => undefined);
-  }
-
-  /**
-   * The trial as the shop told it: locked Pro features offer it while it may start; a note shows once in the last two
-   * days and once after the end (remembered per trial in this browser, see trial.ts).
-   */
-  private takeTrial(trial: Trial | null): void {
-    this._trial = trial;
-    const note = trialNote(trial, Date.now(), seenTrialNotes());
-    if (!note) return;
-    markTrialNote(note.key);
-    this._trialNote = note.kind;
-  }
-
-  /** The way from a locked Pro feature: the extensions page, with the trial's card first while it is on offer. */
-  private openExtensions(e: Event): void {
-    if ((e as CustomEvent).detail === "trial") this._focusTrial = Date.now();
+  /** The way from a locked Pro feature: the extensions page. */
+  private openExtensions(): void {
     this.setMode("extensions");
-  }
-
-  /** The extensions page was opened: the NeonPlan Print dot has done its job (only remembered for supporters). */
-  private printOpened(): void {
-    if (!this._printDot) return;
-    this._printDot = false;
-    markPrintSeen();
   }
 
   disconnectedCallback(): void {
@@ -915,7 +839,6 @@ export class Floorplan3dPanel extends LitElement {
   protected render() {
     if (this.hass && !languageReady(this.hass.language)) return nothing;
     if (this.mirrorKey) return this.renderMirror();
-    this.checkOffers();
     const b = this.data.building;
     setCustomStyles(b?.settings.styles_custom);
     const saveState = this.data.saveState;
@@ -959,13 +882,7 @@ export class Floorplan3dPanel extends LitElement {
                 <button role="tab" aria-pressed=${this._mode === "view"} @click=${() => this.setMode("view")}>${this.t("view")}</button>
                 <button role="tab" aria-pressed=${this._mode === "editor"} @click=${() => this.setMode("editor")}>${this.t("editor")}</button>
                 <button role="tab" class="fp3d-tab-ext" aria-pressed=${this._mode === "extensions"} @click=${() => this.setMode("extensions")}>
-                  ✦ ${this.t("ext_tab")}${this._readyPacks
-                    ? html`<span class="fp3d-badge" title=${this.t("ext_badge_ready_hint")}>⬇ ${this.t("ext_badge_ready", { n: this._readyPacks })}</span>`
-                    : this._newOffers
-                      ? html`<span class="fp3d-badge" title=${this.t("offers_dot")}>${this.t("ext_badge_new", { n: this._newOffers })}</span>`
-                      : this._printDot
-                        ? html`<span class="fp3d-badge" title=${this.t("print_dot_hint")}>${this.t("print_dot")}</span>`
-                        : nothing}
+                  ✦ ${this.t("ext_tab")}
                 </button>
               </div>`
             : nothing}
@@ -1190,48 +1107,8 @@ export class Floorplan3dPanel extends LitElement {
               ? this.renderExtensions()
               : this.renderView(this._site ? (this.siteBuilding() ?? b) : b)
           : nothing}
-        ${this.renderGift()}
       </div>
     `;
-  }
-
-  /**
-   * A gift for everyone (the fun packs "Winter & Christmas" and "Pets"), once per admin until "don't show again": connected to the shop,
-   * it is waiting under Extensions; not connected, a free customer account brings it (and connects the app).
-   */
-  private renderGift() {
-    // a new id for the winter gift: who dismissed the Halloween one sees this one once
-    const id = "fun_gifts_winter_2026";
-    // only once the installed packs are known, so it never flashes up for whoever has both
-    if (!this.isAdmin || this._giftLater || this._shopConnected === null || !this.data.packsLoaded || UNRELEASED.includes("fun_winter") || (hasFeature("fun_winter") && hasFeature("fun_pets"))) return nothing;
-    try {
-      if (localStorage.getItem(`neonplan3d.news.${id}`) === "never") return nothing;
-    } catch {
-      // no storage: shown each visit until "later"
-    }
-    const never = () => {
-      try {
-        localStorage.setItem(`neonplan3d.news.${id}`, "never");
-      } catch {
-        // a private window
-      }
-      this._giftLater = true;
-    };
-    const connected = this._shopConnected;
-    return html`<div class="fp3d-gift-veil" @click=${(e: Event) => e.target === e.currentTarget && (this._giftLater = true)}>
-      <div class="fp3d-gift" role="dialog" aria-label=${this.t(connected ? "gift_title" : "gift_title_free")}>
-        <div class="fp3d-gift-pic">🎄 ❄️ 🐱 🐶</div>
-        <h3>${this.t(connected ? "gift_title" : "gift_title_free")}</h3>
-        <p>${this.t(connected ? "gift_text" : "gift_text_free")}</p>
-        <div class="fp3d-gift-actions">
-          ${connected
-            ? html`<button class="fp3d-btn fp3d-primary" @click=${() => ((this._giftLater = true), this.setMode("extensions"))}>⬇ ${this.t("gift_install")}</button>`
-            : html`<a class="fp3d-btn fp3d-primary" href=${registerUrl(this.hass?.language)} target="_blank" rel="noopener" @click=${() => (this._giftLater = true)}>🎁 ${this.t("gift_register")}</a>`}
-          <button class="fp3d-btn" @click=${() => (this._giftLater = true)}>${this.t("news_later")}</button>
-          <button class="fp3d-btn" @click=${never}>${this.t("news_never")}</button>
-        </div>
-      </div>
-    </div>`;
   }
 
   /** Restart hint, save errors and unsaved edits from an earlier session. */
@@ -1259,19 +1136,6 @@ export class Floorplan3dPanel extends LitElement {
           </div>`,
         );
       else notices.push(html`<div class="fp3d-notice fp3d-notice-warn">${d.backendVersion ? this.t("needs_restart", { version: d.backendVersion, frontend: d.frontendVersion }) : this.t("needs_restart_old")}</div>`);
-    }
-    if (this._trialNote && this._trial && this.isAdmin) {
-      const ended = this._trialNote === "ended";
-      const date = this._trial.until ? trialDate(this._trial.until, this.hass?.language) : "";
-      notices.push(
-        html`<div class="fp3d-notice" role="note">
-          <span>${ended ? this.t("trial_note_ended") : this.t("trial_note_ending", { date })}</span>
-          ${ended
-            ? html`<a class="fp3d-btn fp3d-primary" style="text-decoration:none" href=${shopUrl(this.hass?.language)} target="_blank" rel="noopener" @click=${() => (this._trialNote = null)}>${this.t("pro_shop")}</a>`
-            : html`<button class="fp3d-btn fp3d-primary" @click=${() => ((this._trialNote = null), this.setMode("extensions"))}>${this.t("ext_tab")}</button>`}
-          <button class="fp3d-btn" @click=${() => (this._trialNote = null)}>${this.t("close")}</button>
-        </div>`,
-      );
     }
     if (d.saveState === "error" && d.saveError) {
       notices.push(html`<div class="fp3d-notice fp3d-notice-error">${this.t("save_failed_detail", { error: d.saveError })}</div>`);
@@ -1306,10 +1170,6 @@ export class Floorplan3dPanel extends LitElement {
       @building-edit=${(e: CustomEvent<Building>) => this.data.edit(e.detail)}
       @open-fun-settings=${() => this.openFunSettings()}
       @packs-changed=${() => void this.data.reloadPacks()}
-      @offers-seen=${() => (this._newOffers = 0)}
-      @packs-ready=${(e: CustomEvent<number>) => (this._readyPacks = e.detail)}
-      @trial-changed=${(e: CustomEvent<Trial | null>) => (this._trial = e.detail)}
-      .focusTrial=${this._focusTrial}
     ></fp3d-extensions>`;
   }
 
@@ -1333,7 +1193,6 @@ export class Floorplan3dPanel extends LitElement {
       @plans-changed=${() => void this.data.reloadPlans()}
       .narrow=${this.narrow}
       .packs=${this.data.packs}
-      .trialDays=${trialOffered(this._trial) ? (this._trial?.days ?? 0) : 0}
       @packs-changed=${() => void this.data.reloadPacks()}
       @director-here=${() => (this._director = directorOnHere())}
       @voice-here=${() => {
@@ -1542,7 +1401,6 @@ export class Floorplan3dPanel extends LitElement {
           .planId=${this._site ? null : this.data.planId}
           .noSave=${this._site}
           .packs=${this.data.packs}
-          .trialDays=${trialOffered(this._trial) ? (this._trial?.days ?? 0) : 0}
           .floorStack=${this._floorStack}
           .roomLabels=${this._roomNames}
           .controlsRight=${this._controlsRight}

@@ -128,7 +128,7 @@ import { parkedVehicle, PRESENT_STATES, parkedVehicles, vehicleFurniture } from 
 import { TRAIL_ICON, TRAIL_WINDOW_MS, trailEvents, trailPoints, trailSources, trailTime, type HistoryRow } from "../trail.ts";
 import { limitEffects, weatherEntity, weatherState } from "../weather.ts";
 import { SHOW_PRESENCE } from "../flags.ts";
-import { hasFeature, manualUrl, projectionOn, released, shopUrl, type Feature } from "../features.ts";
+import { hasFeature, ORIGINAL_URL, projectionOn, released, type Feature } from "../features.ts";
 import { searchIndex, searchItems, type SearchItem } from "../search.ts";
 import type { Shown } from "../voice/targets.ts";
 import { guardedScreensLive, type ScreensLive } from "../screens-live.ts";
@@ -154,7 +154,6 @@ import { lowSyncDelay, MOVE_SYNC_MS } from "../viewer/pace.ts";
 import { floorCounts, floorInfoText, locatedPersons, personLook, personsInRooms, personsShown } from "../presence.ts";
 import { controls, tokens } from "../styles.ts";
 import type { HassEntity, HomeAssistant } from "../types.ts";
-import { countView, diagnosticsActive, recordFrame, watchDiagnostics } from "../diagnostics.ts";
 import { GUARD_VERSION, gpuSafeMode, noteContextLost } from "../gpu-guard.ts";
 import type { DeviceMarker, FloorplanViewer, FloorStack, PersonPin, RobotInfo, Quality, ScreenState, SoundSource, SurfaceGrab, ViewerStats, WallMode } from "../viewer/viewer3d.ts";
 import { wallLayout } from "../camera-wall.ts";
@@ -332,7 +331,6 @@ export class Fp3dView3d extends LitElement {
     weatherEntityId: { attribute: false },
     _flash: { state: true },
     _proHint: { state: true },
-    trialDays: { attribute: false },
     selectedFurniture: { attribute: false },
     selectedSet: { attribute: false },
     selectedDevice: { attribute: false },
@@ -439,7 +437,6 @@ export class Fp3dView3d extends LitElement {
   /** The replay's focus counter as last seen (an event was tapped: the view shows where). */
   private seenFocus = 0;
   private unlistenReplay: (() => void) | null = null;
-  private unwatchDiag: (() => void) | null = null;
   /** The last sync showed something that follows the clock (a camera's detection pin). */
   private detecting = false;
   /** How long the last full sync took (ms, smoothed), shown with the stats. */
@@ -515,8 +512,6 @@ export class Fp3dView3d extends LitElement {
   private declare _flash: boolean;
   /** A Pro feature was asked for without the Pro pack: a hint with the shop link. */
   private declare _proHint: Feature | null;
-  /** The days of the free trial of all extensions while it may start (the panel knows it from the shop), else 0: the Pro hint offers it first. */
-  declare trialDays: number | undefined;
   private flashTimer: ReturnType<typeof setTimeout> | undefined;
   private cloud = 0;
   /** The sun's way today, worked out once a day (see sunPathToday). */
@@ -936,8 +931,6 @@ export class Fp3dView3d extends LitElement {
   connectedCallback(): void {
     super.connectedCallback();
     this.listenReplay();
-    // the opt-in reports sample the frame rate the viewer measures for its stats anyway
-    this.unwatchDiag = watchDiagnostics((on) => this.viewer?.setStats(this.showStats || on));
     if (this.hasUpdated) {
       this.observeStage();
       if (!this.viewer) void this.start();
@@ -1010,8 +1003,6 @@ export class Fp3dView3d extends LitElement {
     this.ghost = null;
     this.unlistenReplay?.();
     this.unlistenReplay = null;
-    this.unwatchDiag?.();
-    this.unwatchDiag = null;
     this.unwatchAsk();
     clearInterval(this.clockTimer);
     this.clockTimer = undefined;
@@ -1129,7 +1120,6 @@ export class Fp3dView3d extends LitElement {
         // stats can be switched on at any time; they only cause updates while shown
         onStats: (s) => {
           if (this.showStats) this._stats = s;
-          recordFrame(s);
         },
         onLevel: (low) => {
           this._low = low;
@@ -1149,8 +1139,7 @@ export class Fp3dView3d extends LitElement {
       this.viewer.setFurnishTypes(this.furnishTypes ?? null);
       this.viewer.setAnchorCallback((i, x, y, on, scale, facing) => this.placeHolo(i, x, y, on, scale, facing));
       this.viewer.setFloorStack(this.floorStack);
-      this.viewer.setStats(this.showStats || diagnosticsActive());
-      countView("3d");
+      this.viewer.setStats(this.showStats);
       this.viewer.setAutoOrbit(this.autoOrbit ? 0.06 : 0);
       this.viewer.setKeepRoof(this.keepRoof);
       this.viewer.setHideRoof(this.roofHidden);
@@ -1320,7 +1309,7 @@ export class Fp3dView3d extends LitElement {
       // a replay ticks as often as the new quality allows
       this.replay?.setQuality(this.quality, v.low);
     }
-    if (changed.has("showStats")) v.setStats(this.showStats || diagnosticsActive());
+    if (changed.has("showStats")) v.setStats(this.showStats);
     if (changed.has("building")) this.findIndex = null;
   }
 
@@ -4542,7 +4531,6 @@ export class Fp3dView3d extends LitElement {
   }
 
   private async startWalk(): Promise<void> {
-    countView("walk");
     const b = this.building;
     const v = this.viewer;
     if (!b || !v || this._walk) return;
@@ -6150,11 +6138,7 @@ export class Fp3dView3d extends LitElement {
       <span>${translate(this.hass, `pro_feature_${this._proHint}` as I18nKey)}</span>
       <span class="fp3d-sub">${translate(this.hass, "pro_locked")}</span>
       <div>
-        ${this.trialDays
-          ? html`<button class="fp3d-chip fp3d-chip-on" @click=${() => ((this._proHint = null), this.fire("open-extensions", "trial"))}>${translate(this.hass, "trial_try", { days: this.trialDays })}</button>`
-          : nothing}
-        <a class="fp3d-chip ${this.trialDays ? "" : "fp3d-chip-on"}" href=${shopUrl(this.hass.language)} target="_blank" rel="noopener">${translate(this.hass, "pro_shop")}</a>
-        <a class="fp3d-chip" href=${manualUrl(this.hass.language, this._proHint)} target="_blank" rel="noopener">${translate(this.hass, "manual_more")}</a>
+        <a class="fp3d-chip fp3d-chip-on" href=${ORIGINAL_URL} target="_blank" rel="noopener">${translate(this.hass, "pro_unlock")}</a>
         <button class="fp3d-chip" @click=${() => ((this._proHint = null), this.fire("open-extensions", null))}>${translate(this.hass, "ext_tab")}</button>
         <button class="fp3d-chip" @click=${() => (this._proHint = null)}>${translate(this.hass, "close")}</button>
       </div>

@@ -31,6 +31,47 @@ the manual of the original are in [`docs/upstream/`](upstream/).
 - `frontend/build.mjs`, `frontend/src/import/app.ts`: no import page. It belongs to the website
   of the original, and it sends usage data to that website.
 - `frontend/src/unreleased-guard.test.ts`: removed. It checks the sales texts of the original.
+- `preview/index.html`: the demo does not refuse time travel.
+
+### No contact with another host
+
+The original contacts its shop only with a key, and sends reports only when a person selects
+that. We removed the code of both, so that no setting can start a contact.
+`just network` and `just test-browser` check the result.
+
+- `custom_components/neonplan3d/license.py`, `tests/test_license.py`: removed. The client of the
+  shop: keys, downloads, the trial, and the previews.
+- `custom_components/neonplan3d/diagnostics_report.py`, `tests/test_diagnostics_report.py`,
+  `frontend/src/diagnostics.ts`, `frontend/src/diagnostics.test.ts`: removed. The reports of use
+  and errors. `frontend/src/device-class.ts` has the one function that the map needs.
+- `custom_components/neonplan3d/__init__.py`, `custom_components/neonplan3d/const.py`,
+  `custom_components/neonplan3d/storage.py`, `custom_components/neonplan3d/websocket.py`,
+  `custom_components/neonplan3d/packs.py`, `custom_components/neonplan3d/manifest.json`: no
+  timers, commands, or storage for the two. The links go to this repo. An old key stays in
+  `.storage`, and nothing reads it.
+- `frontend/src/surround-fetch.ts`, `frontend/src/load-osm.ts`,
+  `frontend/src/surroundings.test.ts`: removed the download of the streets near the home: it
+  sends the coordinates of the home to a map server. A plan that already has the streets
+  still shows them.
+- `frontend/src/trial.ts`, `frontend/src/trial.test.ts`, `frontend/src/print.ts`,
+  `frontend/src/print.test.ts`, `frontend/src/star-ask.ts`, `frontend/src/star-ask.test.ts`,
+  `frontend/src/beta.ts`: removed. The trial, the print service, and the request for a star.
+- `frontend/src/api.ts`, `frontend/src/panel.ts`, `frontend/src/card.ts`,
+  `frontend/src/building-controller.ts`, `frontend/src/locate/setup.ts`,
+  `frontend/src/components/editor.ts`, `frontend/src/components/extensions.ts`,
+  `frontend/src/components/fun-packs.ts`, `frontend/src/components/view3d.ts`: no screens for the
+  parts above. The other paid add-ons keep their lock, and their link goes to the original.
+- `frontend/src/i18n-editor.ts`, `frontend/lang/`: no texts for the reports.
+
+### Time travel without a pack
+
+The code of time travel is in the original, under the same MIT license. A pack from the shop
+unlocks it there. Here it is always on. No other add-on is unlocked.
+
+- `frontend/src/features.ts`, `frontend/src/features.test.ts`,
+  `custom_components/neonplan3d/timetravel_rows.py`, `tests/test_timetravel.py`: no lock.
+- `frontend/src/components/time-bar.ts`: no link to the beta program.
+- `frontend/src/watched.test.ts`: one more test, for locks.
 
 ## Import a new version of the original
 

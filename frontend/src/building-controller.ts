@@ -3,7 +3,6 @@
 
 import type { ReactiveController, ReactiveControllerHost } from "lit";
 import { fetchBuilding, isStalePlan, listPacks, listPlans, MAIN_PLAN, saveBuilding, subscribeBuilding, subscribePlans, type PlanEntry } from "./api.ts";
-import { initDiagnostics } from "./diagnostics.ts";
 import { normalizeBuilding, type Building } from "./model.ts";
 import { setPacks, setPlanItems, type FurniturePack } from "./packs.ts";
 import type { HomeAssistant } from "./types.ts";
@@ -288,8 +287,6 @@ export class BuildingController implements ReactiveController {
   private async start(): Promise<void> {
     if (!this.hass) return;
     this.takeKept();
-    // the opt-in reports: one local call per page to learn whether they are on (see diagnostics.ts)
-    initDiagnostics(this.hass);
     await Promise.all([this.reloadPacks(), this.reloadPlans()]);
     const asked = this.wanted ?? this.planId;
     this.planId = choosePlan(asked, this.plans);

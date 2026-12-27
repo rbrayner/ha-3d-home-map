@@ -44,4 +44,5 @@ jobs:
         with:
           node: "true"
       - run: just build
+      - run: just network
       - run: just test

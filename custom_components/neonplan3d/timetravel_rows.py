@@ -243,8 +243,8 @@ def has_feature(packs: Iterable[Mapping[str, Any]], feature: str) -> bool:
 
 
 def has_time_travel(packs: Iterable[Mapping[str, Any]]) -> bool:
-    """Whether an installed pack unlocks the time travel."""
-    return has_feature(packs, "time_travel")
+    """Time travel needs no pack in this project."""
+    return True
 
 
 # where something or someone is: never part of the past (a phone's address, a car's coordinates, a Wi-Fi name)

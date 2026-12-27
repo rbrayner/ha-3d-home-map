@@ -29,7 +29,7 @@ lock:
 
 # Run each check. The same as CI.
 [group('ci')]
-ci: privacy lint build test security
+ci: privacy lint build network test security
 
 # Build the files of the map.
 [group('build')]
@@ -40,6 +40,11 @@ build:
 [group('privacy')]
 privacy *zips:
     python3 scripts/privacy_check.py --history "HEAD --not --remotes" {{ zips }}
+
+# Refuse the address of another host in the source and in the built files.
+[group('privacy')]
+network:
+    python3 scripts/network_check.py
 
 # Run each lint check.
 [group('lint')]
@@ -80,7 +85,7 @@ changes:
 
 # Run each test.
 [group('test')]
-test: test-repo test-python test-frontend
+test: test-repo test-python test-frontend test-browser
 
 # The scripts of this repo.
 [group('test')]
@@ -97,6 +102,11 @@ test-python *args:
 test-frontend:
     cd frontend && TZ=UTC npm test
 
+# The built map in Chrome: no contact with another host, and time travel. Run `just build` first.
+[group('test')]
+test-browser:
+    cd frontend && npm run test:browser
+
 # Run each security check.
 [group('security')]
 security: security-secrets security-sast security-sca security-licenses security-misconfig
@@ -105,7 +115,7 @@ security: security-secrets security-sast security-sca security-licenses security
 [group('security')]
 security-secrets:
     {{ docker }} {{ gitleaks }} git --no-banner --redact --verbose /repo
-    {{ docker }} {{ trivy }} fs --quiet --scanners secret --exit-code 1 --skip-dirs '**/node_modules' .
+    {{ docker }} -v trivy-cache:/root/.cache {{ trivy }} fs --quiet --scanners secret --exit-code 1 --skip-dirs '**/node_modules' .
 
 # Dangerous code (SAST).
 [group('security')]
@@ -115,14 +125,14 @@ security-sast:
 # Known vulnerabilities in the dependencies (SCA).
 [group('security')]
 security-sca:
-    {{ docker }} {{ trivy }} fs --quiet --scanners vuln --include-dev-deps --severity MEDIUM,HIGH,CRITICAL --exit-code 1 .
+    {{ docker }} -v trivy-cache:/root/.cache {{ trivy }} fs --quiet --scanners vuln --include-dev-deps --severity MEDIUM,HIGH,CRITICAL --exit-code 1 .
     cd frontend && npm audit --audit-level=moderate && npm audit signatures
 
 # Licenses that do not fit with MIT.
 [group('security')]
 security-licenses:
-    {{ docker }} {{ trivy }} fs --quiet --scanners license --severity HIGH,CRITICAL,UNKNOWN --exit-code 1 frontend
+    {{ docker }} -v trivy-cache:/root/.cache {{ trivy }} fs --quiet --scanners license --severity HIGH,CRITICAL,UNKNOWN --exit-code 1 frontend
 
 [group('security')]
 security-misconfig:
-    {{ docker }} {{ trivy }} config --quiet --severity MEDIUM,HIGH,CRITICAL --exit-code 1 .
+    {{ docker }} -v trivy-cache:/root/.cache {{ trivy }} config --quiet --severity MEDIUM,HIGH,CRITICAL --exit-code 1 .
