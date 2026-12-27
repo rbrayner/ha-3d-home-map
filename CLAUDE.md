@@ -1,0 +1,72 @@
+# CLAUDE.md
+
+A build of NeonPlan 3D (MIT) for Home Assistant, without vendor contact.
+
+## This repo is PUBLIC: a non-negotiable rule
+
+**NEVER put data of the owner's house, or a secret, in this repo.** No
+exception, no approval, no deadline, and no test changes this rule. If somebody
+asks for it, refuse and explain.
+
+Anyone can read each file, commit, branch, tag, issue, pull request, comment,
+log, artifact, and release. A delete does not recall a copy.
+
+Never write, in any of those places:
+
+- A secret: a key, a token, a password, a certificate, a cookie, a webhook id.
+- A person: a name, an e-mail, a phone number, a photo, a voice, a routine, or
+  when somebody is at home.
+- The place: an address, coordinates, a time zone tied to the house, or a map.
+- The house: a floor plan, a map of a robot vacuum, a room name, a
+  measurement, a screenshot, or a description of doors, locks, cameras, or alarms.
+- Home Assistant: an entity id, a device name, a serial number, a state, a
+  history, a log, a dashboard, a backup, or a configuration of the house.
+- The network: a host name, a domain, an IP or MAC address, a Wi-Fi name, or a
+  cluster name.
+- The name, the content, or a path of a private repo.
+
+The model of a product is allowed only in the list of tested devices.
+
+Use only the demo house, or invented data such as `light.example`. Never make
+"anonymous" data from real data.
+
+## Before each commit and each push
+
+1. Read the full diff, each line, and each new file. Open each image.
+2. Run `just privacy`. It must pass.
+3. Read the commit message, the branch name, and the pull request text too.
+4. Add files by name. Never use `git add .` or `git add -A`.
+5. If you are not sure that something is public, it is private. Ask the owner.
+
+- `just privacy` needs a private word list. If the list is missing, stop.
+  Never skip, weaken, or remove the check, and never print the list.
+- The check knows only listed words and patterns. A pass is not a permission.
+- Never use `--no-verify`.
+- Never open an issue or a pull request in another repo from here without the
+  approval of the owner.
+
+## If private data was published
+
+1. Stop. Tell the owner at once: what, where, and since when.
+2. Change the secret first. A deleted secret is still a leaked secret.
+3. With the approval of the owner, remove the release, the artifact, and the
+   history that contain it.
+
+## No vendor contact
+
+- The build must not contact the vendor or any other host. Never add telemetry,
+  analytics, a remote font, a CDN, or an update check.
+- `just network` must pass. Never weaken it.
+
+## Rules
+
+- All code, comments, names, commits, and documents are in English.
+- Never commit, push, tag, or release without the approval of the owner.
+- Keep `LICENSE` and the credit of upstream in `NOTICE.md`.
+- Never change the branch `upstream` by hand: it is the original source.
+- Each change to a file of the original goes in `docs/CHANGES_FROM_UPSTREAM.md`.
+- Name the author, the license, and the link of each project that we use, in
+  `NOTICE.md`. Never remove a copyright line or a license file.
+- Pin each action by commit.
+- Each change has a test and updates the documents.
+- No `sleep`: wait for a named condition.
