@@ -1,0 +1,7 @@
+# The tools of the checks. After a change, run `just lock`.
+mypy==2.5.0
+pytest-homeassistant-custom-component==0.13.375
+ruff==0.17.8
+yamllint==1.38.0
+zizmor==1.33.1
+habluetooth==7.1.2  # the version of Home Assistant 2026.10

@@ -10,3 +10,7 @@ __pycache__/
 *.zip
 private/
 private-words*
+.house-rules/
+# Built by `just build`.
+custom_components/neonplan3d/frontend/*.js
+custom_components/neonplan3d/frontend/lang/

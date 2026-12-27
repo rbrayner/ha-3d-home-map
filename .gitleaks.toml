@@ -1,0 +1,12 @@
+[extend]
+useDefault = true
+
+# Values in the original that look like a key but are not one. Only the exact values are allowed.
+[[allowlists]]
+description = "Names of browser storage keys, and invented keys in tests"
+regexTarget = "secret"
+regexes = [
+  '''^(?:floorplan-3d\.unsaved|neonplan3d\.director|neonplan3d\.starAsk)$''',
+  '''^(?i:NP-ABCD-EFGH-2345-6789)$''',
+  '''^00112233445566778899aabbccddeeff$''',
+]

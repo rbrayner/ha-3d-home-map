@@ -22,8 +22,12 @@ class PrivacyCheckTest(unittest.TestCase):
         self.commit("first")
 
     def git(self, *args):
-        subprocess.run(["git", "-c", "user.name=x", "-c", "user.email=x@example.com", "-c", "core.hooksPath=/dev/null", *args],
-                       cwd=self.root, check=True, capture_output=True)
+        subprocess.run(
+            ["git", "-c", "user.name=x", "-c", "user.email=x@example.com", "-c", "core.hooksPath=/dev/null", *args],
+            cwd=self.root,
+            check=True,
+            capture_output=True,
+        )
 
     def write(self, name, text):
         (self.root / name).write_text(text)
@@ -34,7 +38,9 @@ class PrivacyCheckTest(unittest.TestCase):
 
     def check(self, *args, words=WORDS):
         env = {**os.environ, "PRIVACY_WORDS": words, "HOME": self.dir.name}
-        run = subprocess.run([sys.executable, str(SCRIPT), *args], cwd=self.root, env=env, capture_output=True, text=True)
+        run = subprocess.run(
+            [sys.executable, str(SCRIPT), *args], cwd=self.root, env=env, capture_output=True, text=True
+        )
         self.assertNotIn("purplecastle", (run.stdout + run.stderr).lower())
         self.assertNotIn("Traceback", run.stderr)
         return run.returncode
@@ -84,11 +90,24 @@ class PrivacyCheckTest(unittest.TestCase):
         self.assertEqual(self.check(str(path)), 1)
 
     def test_secrets_and_addresses_fail(self):
-        for text in ("gh" + "p_" + "a" * 36, "AGE-SECRET-" + "KEY-1" + "Q" * 30, "-----BEGIN " + "PRIVATE KEY-----",
-                     "192.168." + "1.20", "100.100." + "1.1", "someone@" + "gmail.com", "latitude: " + "-12.34567"):
+        for text in (
+            "gh" + "p_" + "a" * 36,
+            "AGE-SECRET-" + "KEY-1" + "Q" * 30,
+            "-----BEGIN " + "PRIVATE KEY-----",
+            "192.168." + "1.20",
+            "100.100." + "1.1",
+            "someone@" + "gmail.com",
+            "latitude: " + "-12.34567",
+        ):
             with self.subTest(text[:8]):
                 self.write("new.txt", text)
                 self.assertEqual(self.check(), 1)
+
+    def test_only_the_listed_public_examples_pass(self):
+        self.write("new.txt", "longitude: " + "13.405 and 192.168." + "1.5")
+        self.assertEqual(self.check(), 0)
+        self.write("new.txt", "longitude: " + "13.4059")
+        self.assertEqual(self.check(), 1)
 
     def test_private_kinds_of_file_fail(self):
         for name in (".env", "secrets.yaml", "a.enc.yaml"):

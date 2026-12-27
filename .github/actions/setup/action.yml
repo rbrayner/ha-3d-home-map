@@ -1,0 +1,23 @@
+name: Setup
+description: Install just, uv, and Node.js. The versions of all other tools are in the justfile.
+inputs:
+  node:
+    description: Set to "true" to install the dependencies of the map.
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+      with:
+        just-version: "1.58.0"
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        enable-cache: false
+    - if: inputs.node == 'true'
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: "24"
+        package-manager-cache: false
+    - if: inputs.node == 'true'
+      shell: bash
+      run: just setup

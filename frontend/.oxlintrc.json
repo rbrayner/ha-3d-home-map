@@ -1,0 +1,18 @@
+{
+  // The rules that are off are about style, and the code of the original does not follow them.
+  // To change that code only for style makes each update of the original harder.
+  "categories": { "correctness": "error", "suspicious": "off" },
+  "rules": {
+    "no-control-regex": "off",
+    "no-unused-expressions": "off",
+    "no-unused-private-class-members": "off",
+    "no-useless-escape": "off",
+    "oxc/const-comparisons": "off",
+    "typescript/no-this-alias": "off",
+    "unicorn/no-new-array": "off",
+    "unicorn/no-thenable": "off",
+    "unicorn/no-useless-fallback-in-spread": "off",
+    "unicorn/no-useless-spread": "off",
+    "unicorn/prefer-string-starts-ends-with": "off"
+  }
+}

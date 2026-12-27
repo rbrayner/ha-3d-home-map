@@ -28,11 +28,17 @@ PATTERNS = {
     "a GitHub token": rb"gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40}",
     "an API key": rb"(?<![A-Za-z0-9])sk-[A-Za-z0-9_-]{40}|AKIA[0-9A-Z]{16}",
     "a JSON web token": rb"eyJ[A-Za-z0-9_-]{15,}\.eyJ[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{15,}",
-    "a private address": rb"(?<![\d.])(?:10\.\d{1,3}|192\.168|172\.(?:1[6-9]|2\d|3[01])|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7]))\.\d{1,3}\.\d{1,3}(?![\d.])",
-    "an e-mail address": rb"[A-Za-z0-9._%+-]+@(?!users\.noreply\.github\.com|example\.(?:com|org))[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.(?:com|org|net|br|de|io|me|dev)\b",
+    "a private address": rb"(?<![\d.])(?:10\.\d{1,3}|192\.168|172\.(?:1[6-9]|2\d|3[01])"
+    rb"|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7]))\.\d{1,3}\.\d{1,3}(?![\d.])",
+    "an e-mail address": rb"[A-Za-z0-9._%+-]+@(?!users\.noreply\.github\.com|example\.(?:com|org))"
+    rb"[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.(?:com|org|net|br|de|io|me|dev)\b",
     "coordinates": rb"(?i)\b(?:latitude|longitude)\b[\"']?\s*[:=]\s*-?\d{1,3}\.\d{3,}",
 }
-PRIVATE_FILES = re.compile(r"(^|/)(\.env[^/]*|secrets\.ya?ml|[^/]*\.enc\.ya?ml|[^/]*\.tfstate[^/]*|id_(rsa|ed25519)[^/]*|private-words[^/]*|\.storage/.*)$")
+# Examples in the tests of the original: the center of Berlin, and usual example addresses.
+PUBLIC_EXAMPLES = {b"latitude: 52.5003", b"longitude: 13.4002", b"longitude: 13.405", b"10.0.0.2", b"192.168.1.5"}
+PRIVATE_FILES = re.compile(
+    r"(^|/)(\.env[^/]*|secrets\.ya?ml|[^/]*\.enc\.ya?ml|[^/]*\.tfstate[^/]*|id_(rsa|ed25519)[^/]*|private-words[^/]*|\.storage/.*)$"
+)
 
 
 def git(*args: str) -> bytes:
@@ -54,7 +60,11 @@ def problems(name: str, data: bytes, words: list[bytes]) -> list[str]:
     text = data.decode("utf-8", "ignore").lower().encode()
     if any(w in text or w in name.lower().encode() for w in words):
         found.append("a private word")
-    return found + [reason for reason, pattern in PATTERNS.items() if re.search(pattern, data)]
+    return found + [
+        reason
+        for reason, pattern in PATTERNS.items()
+        if any(match.group(0) not in PUBLIC_EXAMPLES for match in re.finditer(pattern, data))
+    ]
 
 
 def zip_files(name: str, data: bytes):
@@ -79,8 +89,12 @@ def tree_files():
 def history(commits: str):
     for commit in git("rev-list", *commits.split()).decode().split():
         yield f"the message of {commit[:12]}", git("show", "-s", "--format=%an%n%ae%n%cn%n%ce%n%B", commit)
-        changed = git("diff-tree", "--root", "-r", "-m", "--no-commit-id", "--diff-filter=d", "-z", commit).decode().split("\0")
-        for meta, name in zip(changed[::2], changed[1::2]):
+        changed = (
+            git("diff-tree", "--root", "-r", "-m", "--no-commit-id", "--diff-filter=d", "-z", commit)
+            .decode()
+            .split("\0")
+        )
+        for meta, name in zip(changed[::2], changed[1::2], strict=False):
             mode, blob = meta.split()[1], meta.split()[3]
             if mode != "160000":
                 yield f"{name} ({commit[:12]})", git("cat-file", "blob", blob)
@@ -97,14 +111,20 @@ def main() -> int:
         print("privacy: the private word list is missing or too short. Stop: do not publish.", file=sys.stderr)
         return 1
 
-    sources = [tree_files(), *(history(h) for h in args.history), *(zip_files(z.name, z.read_bytes()) for z in args.zips)]
+    sources = [
+        tree_files(),
+        *(history(h) for h in args.history),
+        *(zip_files(z.name, z.read_bytes()) for z in args.zips),
+    ]
     bad, count = 0, 0
     for source in sources:
         for name, data in source:
             count += 1
             for reason in problems(name, data, words):
                 bad += 1
-                shown = "a file whose name has a private word" if any(w in name.lower().encode() for w in words) else name
+                shown = (
+                    "a file whose name has a private word" if any(w in name.lower().encode() for w in words) else name
+                )
                 print(f"privacy: {shown}: {reason}", file=sys.stderr)
     print(f"privacy: {count} items, {bad} problems")
     return 1 if bad else 0

@@ -1,20 +1,37 @@
 name: Privacy
+
 on:
   push:
   pull_request:
-permissions:
-  contents: read
+
+permissions: {}
+
+concurrency:
+  group: privacy-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   privacy:
-    runs-on: ubuntu-latest
+    name: No private data
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read # read the code
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # The branch `upstream` has no scripts, so the check always comes from `main`.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: main
+          path: checker
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: repo
           fetch-depth: 0
           persist-credentials: false
-      - run: python3 -m unittest discover -s tests/repo -v
-      # GitHub gives no secret to a pull request from a fork: the check then fails, and
-      # a maintainer runs it on their computer.
-      - run: python3 scripts/privacy_check.py --history HEAD
+      # GitHub gives no secret to a pull request from a fork. The check then fails, and a
+      # maintainer runs it on their computer.
+      - run: python3 ../checker/scripts/privacy_check.py --history HEAD
+        working-directory: repo
         env:
-          PRIVACY_WORDS: ${{ secrets.PRIVACY_WORDS }}
+          PRIVACY_WORDS: ${{ secrets.PRIVACY_WORDS }} # zizmor: ignore[secrets-outside-env]
