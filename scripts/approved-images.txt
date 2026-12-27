@@ -8,4 +8,5 @@
 f0124d018e148cd6d7165a05b0ef9ce0ec4348393589dd4a98ddfa58514fd9cf  docs/images/tree.jpg
 f41d52d88a28ff5ac66d18d050ef343125ff06e3c934fc14ee06bf1aa7c1d955  docs/images/map.jpg
 170d5096dbc8b26d694ab4b68efd2ee2b39732e5ec8ec00758f7053ff47d4cce  docs/images/moon.jpg
+7738579fa391e409697a9d1b92fb91155b8849615c2e6b2677faa2f62403e77f  docs/images/moon.jpg
 e9bc71b55a632b43cd87fc9764d7dda0a5e4db5409e86f4044e8e436de1cf77e  docs/images/past.jpg
