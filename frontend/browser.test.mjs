@@ -142,3 +142,24 @@ test("the button Cleaning colors the floors, now and in the past", async () => {
   assert.deepEqual(errors, []);
   await page.close();
 });
+
+test("the energy panel shows the values of now and of the past, and calls no service", async () => {
+  const { page, errors } = await open("card&tt");
+  const card = page.locator("neonplan3d-card");
+  const panel = card.locator("fp3d-energy-panel");
+  // a small card starts with only the power now
+  await panel.getByRole("button", { expanded: false }).click();
+  await panel.getByText("9.4 kWh").waitFor();
+  await panel.getByText("€3.01").waitFor();
+
+  await card.getByRole("button", { name: "Time travel" }).click();
+  await page.waitForFunction(() => window.view().replay && window.view().hass.states["sensor.energy_today"].state !== "9.4");
+  const past = await page.evaluate(() => Number(window.view().hass.states["sensor.energy_today"].state));
+  await panel.getByText(`${past} kWh`, { exact: true }).waitFor();
+
+  await panel.getByTitle("Open the energy page").click();
+  assert.equal(await page.evaluate(() => location.pathname), "/energy");
+  assert.deepEqual(await page.evaluate(() => window.calls), []);
+  assert.deepEqual(errors, []);
+  await page.close();
+});

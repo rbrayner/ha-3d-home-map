@@ -100,6 +100,15 @@ for Xiaomi robots. It is our own work, and the map does not need it.
   travel keeps the times. `timetravel_rows.py` has the list of the attributes.
 - `pyproject.toml`: the tests find the second component.
 
+### The energy panel
+
+Our own panel, with the card option `energy_panel`. The code is in `frontend/src/energy-panel.ts`
+and `frontend/src/components/energy-panel.ts`. The paid "Energy Pro" of the original stays locked.
+The panel uses the function of the original that draws the curve of the day.
+
+- `frontend/src/types.ts`: the currency of Home Assistant. `frontend/src/i18n.ts` has
+  `formatPower`, which was in `view3d.ts`.
+
 ## Import a new version of the original
 
 1. Clone the original at the new tag, outside this repo.

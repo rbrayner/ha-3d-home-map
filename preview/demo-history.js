@@ -239,6 +239,10 @@ function numeric(id, t) {
       const pv = 5800 * sun;
       return Math.round(h >= 9 && h < 15 ? -Math.min(2500, Math.max(0, pv - 600)) : h >= 18 ? 650 : 0);
     }
+    case "sensor.home_power":
+      return 350 + (tv ? 95 : 0) + (wash ? 900 : 0) + (office ? 70 : 0) + (heating ? 120 : 0) + (h >= 18 && h < 19.5 ? 1800 : 0);
+    case "sensor.energy_today":
+      return Math.round(h * 5) / 10;
     case "sensor.netz_leistung": {
       const use = 350 + (tv ? 95 : 0) + (wash ? 900 : 0) + (office ? 70 : 0) + (heating ? 120 : 0) + (h >= 18 && h < 19.5 ? 1800 : 0);
       const pv = 5800 * sun;

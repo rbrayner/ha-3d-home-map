@@ -121,7 +121,7 @@ import { HEAT_SCALES, heatColor, heatGradient, roomValues, type HeatMode } from 
 import { furnitureName } from "../furniture-names.ts";
 import { fetchImage, MAIN_PLAN, saveBuilding } from "../api.ts";
 import { roomsOnly, shownRoomIds } from "../rooms-filter.ts";
-import { formatNumber, translate, type I18nKey } from "../i18n.ts";
+import { formatNumber, formatPower, translate, type I18nKey } from "../i18n.ts";
 import { furnitureShown, showIfSignature } from "../show-if.ts";
 import { fireworkNow, lawnSnow, loadSnowHistory, roofLightsOn, snowLevel, winterOf } from "../winter.ts";
 import { EXTRA_SHAPES, getPacks, isPackCooktop, isPackHeater, isPackType, isRobotVacuum, mountBase, packItem, packRobotCentre, packMotion, packName, packSpinAxis, packsVersion, setPlanItems } from "../packs.ts";
@@ -309,6 +309,7 @@ export class Fp3dView3d extends LitElement {
     markerNames: { attribute: false },
     heatMode: { attribute: false },
     cleaning: { attribute: false },
+    alsoInHistory: { attribute: false },
     theme: { attribute: false },
     themeEvening: { attribute: false },
     themeNight: { attribute: false },
@@ -461,6 +462,8 @@ export class Fp3dView3d extends LitElement {
   declare markerNames: boolean;
   declare heatMode: HeatMode;
   declare cleaning: CleaningOptions | null;
+  /** Entities that the card shows beside the map: time travel gets their history too. */
+  declare alsoInHistory: string[];
   /** Imported furniture packs (a new list rebuilds pack furniture). */
   declare packs: unknown;
   /**
@@ -829,6 +832,7 @@ export class Fp3dView3d extends LitElement {
     this.pinSize = "normal";
     this.heatMode = "none";
     this.cleaning = null;
+    this.alsoInHistory = [];
     this.theme = "neon";
     this.clock = null;
     this._clockTick = 0;
@@ -2045,7 +2049,7 @@ export class Fp3dView3d extends LitElement {
     // the room sensors and the warnings always: the heatmap and the warnings can be switched on while travelling
     const warnings = alertEntities(alertSources(hass, b, this.weatherEntityId));
     const watched = watchedEntities(hass, b, { openings, furniture, heat: true, warnings, weatherEntityId: this.weatherEntityId });
-    const entities = [...new Set([...watched, ...cleaningEntities(this.cleaning)])];
+    const entities = [...new Set([...watched, ...cleaningEntities(this.cleaning), ...this.alsoInHistory])];
     // Auto Pro: the cars' own trackers (home or away only); a person's tracker is never one of them
     const cars = hasFeature("auto_pro")
       ? b.floors.flatMap((fl) =>
@@ -9538,9 +9542,6 @@ export function waterHeaterText(hass: HomeAssistant, st: HassEntity): { text: st
   return { text: [stateText(hass, st), temp].filter(Boolean).join(" · "), on };
 }
 
-export function formatPower(hass: HomeAssistant | undefined, w: number): string {
-  return Math.abs(w) >= 1000 ? `${formatNumber(hass, w / 1000, 1)} kW` : `${Math.round(w)} W`;
-}
 
 /** Marker height above furniture: in front of a screen, above wall units, else just above the top. */
 /** A running washer or dryer: a ring of light round its round door (#516); a dishwasher or oven: its front. */

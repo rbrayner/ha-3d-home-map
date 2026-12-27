@@ -12,6 +12,8 @@ import "./components/room-panel.ts";
 import "./components/view3d.ts";
 import { languageReady, loadLanguage, translate, type I18nKey } from "./i18n.ts";
 import { controls, tokens } from "./styles.ts";
+import "./components/energy-panel.ts";
+import { energyPanelEntities, energyPanelOptions } from "./energy-panel.ts";
 import { cleaningOptions } from "./cleaned.ts";
 import type { HomeAssistant } from "./types.ts";
 import { cardStartView, cardTemplate, effectiveConfig, screenUpright, type CardConfig, type CardControl } from "./card-config.ts";
@@ -26,7 +28,7 @@ import { carriedView, type CardView } from "./card-view.ts";
 import "./components/phone-shell.ts";
 import type { Fp3dPhoneShell, PhoneView } from "./components/phone-shell.ts";
 import type { NowMode } from "./components/now-list.ts";
-import { formatPower } from "./components/view3d.ts";
+import { formatPower } from "./i18n.ts";
 
 type HeatMode = NonNullable<CardConfig["heatmap"]>;
 
@@ -359,6 +361,7 @@ export class Floorplan3dCard extends LitElement {
   setConfig(config: CardConfig): void {
     if (config.height !== undefined && !(config.height > 100)) throw new Error("height must be a number of pixels above 100");
     cleaningOptions(config.cleaning);
+    energyPanelOptions(config.energy_panel);
     this.yaml = config;
     // the floor plan comes first: the template is looked up in it
     if (config.plan !== this.yamlPlan) {
@@ -599,6 +602,7 @@ export class Floorplan3dCard extends LitElement {
               .deviceActions=${this._config?.device_actions ?? null}
               .heatMode=${heat}
               .cleaning=${this._config?.cleaning ?? null}
+              .alsoInHistory=${energyPanelEntities(this._config?.energy_panel ?? null)}
               .theme=${this._config?.theme ?? "neon"}
               .zoomStyle=${this._config?.zoom_style ?? null}
               .zoomLate=${this._config?.zoom_late ?? null}
@@ -689,6 +693,16 @@ export class Floorplan3dCard extends LitElement {
                 this._roomId = e.detail.roomId === this._roomId ? null : e.detail.roomId;
               }}
             ></fp3d-room-bar>`
+          : nothing}
+        ${b && c?.energy_panel && this.shownHass && !this._clean && !phone && !this._walking && !(this._roomId && c.room_panel !== false)
+          ? html`<fp3d-energy-panel
+              class="fp3d-card-energy"
+              .hass=${this.tt.hass(this.shownHass)}
+              .options=${c.energy_panel}
+              .replay=${this.tt.session?.replay ?? null}
+              ?folded=${this.offsetWidth < 700}
+              @energy-open=${(e: CustomEvent<{ path: string }>) => this.openDashboard(e.detail.path)}
+            ></fp3d-energy-panel>`
           : nothing}
         ${this._roomId && b && this._config?.room_panel !== false && !this._walking && !(phone && this._phoneMode === "check")
           ? html`<fp3d-room-panel
@@ -829,6 +843,10 @@ export class Floorplan3dCard extends LitElement {
       /* the view's walk button steps aside for the card's own buttons at the top right */
       fp3d-view3d {
         --fp3d-walk-right: 104px;
+      }
+      .fp3d-card-energy {
+        top: 62px;
+        right: 12px;
       }
       .fp3d-card-full {
         position: absolute;

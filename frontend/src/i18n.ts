@@ -1195,6 +1195,13 @@ const de = {
   heat_short_cleaning: "Reinigung",
   heat_cleaning: "Reinigung durch den Roboter",
   cleaning_now: "wird gerade gereinigt",
+  epanel_title: "Energie",
+  epanel_today: "Heute",
+  epanel_month: "Dieser Monat",
+  epanel_forecast: "Prognose",
+  epanel_compare: "Zum letzten Monat",
+  epanel_peak: "Spitze",
+  epanel_open: "Energieseite öffnen",
   heat_temperature: "Temperatur",
   heat_humidity: "Luftfeuchtigkeit",
   heat_co2: "CO₂",
@@ -2677,6 +2684,13 @@ const en: Record<keyof typeof de, string> = {
   heat_short_cleaning: "Cleaning",
   heat_cleaning: "Robot cleaning",
   cleaning_now: "cleaning now",
+  epanel_title: "Energy",
+  epanel_today: "Today",
+  epanel_month: "This month",
+  epanel_forecast: "Forecast",
+  epanel_compare: "From last month",
+  epanel_peak: "Peak",
+  epanel_open: "Open the energy page",
   heat_temperature: "Temperature",
   heat_humidity: "Humidity",
   heat_co2: "CO₂",
@@ -3042,4 +3056,9 @@ export function translate(hass: HomeAssistant | undefined, key: Key, vars: Recor
 
 export function formatNumber(hass: HomeAssistant | undefined, value: number, digits = 2): string {
   return value.toLocaleString(hass?.language ?? undefined, { maximumFractionDigits: digits });
+}
+
+/** A power in watts, from 1000 W on in kilowatts. */
+export function formatPower(hass: HomeAssistant | undefined, w: number): string {
+  return Math.abs(w) >= 1000 ? `${formatNumber(hass, w / 1000, 1)} kW` : `${Math.round(w)} W`;
 }

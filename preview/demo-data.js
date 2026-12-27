@@ -278,6 +278,13 @@ const DEVICES = [
   entity("scene.wohnzimmer_lesen", "wohnzimmer", "2024-01-01T00:00:00", { friendly_name: "Wohnzimmer Lesen" }),
   entity("script.gute_nacht", "schlafzimmer", "off", { friendly_name: "Gute Nacht" }),
   // energy (invented values)
+  // the energy panel of the card
+  entity("sensor.home_power", null, "1840", { friendly_name: "Home power", device_class: "power", state_class: "measurement", unit_of_measurement: "W" }),
+  entity("sensor.energy_today", null, "9.4", { friendly_name: "Energy today", device_class: "energy", unit_of_measurement: "kWh" }),
+  entity("sensor.energy_month", null, "231", { friendly_name: "Energy this month", device_class: "energy", unit_of_measurement: "kWh" }),
+  entity("sensor.bill_forecast", null, "84.5", { friendly_name: "Bill", device_class: "monetary", unit_of_measurement: "EUR" }),
+  entity("sensor.bill_change", null, "-6", { friendly_name: "Change", unit_of_measurement: "%" }),
+  ...[980, 610, 250].map((w, i) => entity(`sensor.phase_${i + 1}`, null, String(w), { friendly_name: `L${i + 1}`, device_class: "power", state_class: "measurement", unit_of_measurement: "W" })),
   entity("sensor.netz_leistung", "flur", "420", { friendly_name: "Netz Leistung", device_class: "power", unit_of_measurement: "W" }),
   entity("sensor.pv_leistung", "flur", "1150", { friendly_name: "PV Leistung", device_class: "power", unit_of_measurement: "W" }),
   entity("sensor.balkon_leistung", "flur", "380", { friendly_name: "Balkonkraftwerk Leistung", device_class: "power", unit_of_measurement: "W" }),
