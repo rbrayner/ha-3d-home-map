@@ -170,7 +170,9 @@ import { pipePlanner } from "../pipe-planner.ts";
 import type { ClockPos } from "../card-config.ts";
 import { Director, HOLD_DEFAULT, directorAny, doorbellCamera, doorbellEntities, doorbellRang, triggerFired, type DirectorSettings, type Shot } from "../director.ts";
 import type { HistorySpec, ReplayInfo } from "../timetravel/types.ts";
+import { moonPass, moonPosition, type MoonPass } from "../moon-path.ts";
 import { sunPath, type SunPath } from "../sun-path.ts";
+import type { MoonView } from "../viewer/moon-fx.ts";
 import { hourCycle } from "../units.ts";
 import "./flyin.ts";
 
@@ -329,6 +331,7 @@ export class Fp3dView3d extends LitElement {
     surfaceGrab: { attribute: false },
     furnishTypes: { attribute: false },
     trail: { type: Boolean },
+    moon: { type: Boolean },
     cameraWall: { attribute: false },
     weather: { type: Boolean },
     sunFx: { attribute: false },
@@ -507,6 +510,8 @@ export class Fp3dView3d extends LitElement {
   declare furnishTypes: readonly string[] | null;
   /** Motion trail: where motion was reported in the last half hour, with times. */
   declare trail: boolean;
+  /** The moon at its real place over the house, and its way. */
+  declare moon: boolean;
   /** The camera wall: every placed camera's live picture at once (Pro). */
   declare cameraWall: boolean;
   /** Weather outside: rain, snow, fog and clouds from a weather entity, sun and moon from sun.sun. */
@@ -523,6 +528,7 @@ export class Fp3dView3d extends LitElement {
   private cloud = 0;
   /** The sun's way today, worked out once a day (see sunPathToday). */
   private sunPathKey = "";
+  private moonPassCache: { key: string; pass: MoonPass } | null = null;
   private sunPathCache: SunPath | null = null;
   /** Entities that ask before a tap switches them. */
   private confirmSet = new Set<string>();
@@ -839,6 +845,7 @@ export class Fp3dView3d extends LitElement {
     this.accent = null;
     this.furnish = false;
     this.trail = false;
+    this.moon = true;
     this.weather = true;
     this.sunFx = true;
     this.weatherEntityId = null;
@@ -1311,7 +1318,7 @@ export class Fp3dView3d extends LitElement {
       this.listenReplay();
       if (!this.replay) this._info = null;
     }
-    if (changed.has("weather") || changed.has("weatherEntityId")) this.syncDevices(true);
+    if (changed.has("weather") || changed.has("weatherEntityId") || changed.has("moon")) this.syncDevices(true);
     if (changed.has("quality") && changed.get("quality") !== undefined) {
       v.setQuality(this.quality);
       this._low = v.low;
@@ -1885,6 +1892,7 @@ export class Fp3dView3d extends LitElement {
     // the compass ring's letters: the first letter of each direction in the user's language
     const letter = (k: I18nKey) => translate(hass, k).charAt(0).toUpperCase();
     v.setSunPath(this.sunFx === false ? null : this.sunPathToday(hass), [letter("compass_n"), letter("compass_e"), letter("compass_s"), letter("compass_w")], hourCycle(hass));
+    v.setMoon(this.moon && this.sunFx !== false ? this.moonNow(hass) : null);
     // the style follows the sun, the clock and the helper entity (setStyle ignores a style it already shows)
     v.setStyle(this.effectiveStyle());
     // the weather outside: clouds darken the sky, rain, snow and fog fall over the plot
@@ -6758,6 +6766,16 @@ export class Fp3dView3d extends LitElement {
 
   /** The sky colour behind the house right now (night: deep blue-black, day: lighter and bluer, clouds in between). */
   /** The sun's way today at the home's place (worked out once a day), null without latitude and longitude. */
+  private moonNow(hass: HomeAssistant): MoonView | null {
+    const { latitude: lat, longitude: lon } = hass.config ?? {};
+    if (typeof lat !== "number" || typeof lon !== "number") return null;
+    const t = this.replay?.t ?? Date.now();
+    // the way changes only when the moon rises or sets
+    const key = `${Math.floor(t / 600_000)},${lat},${lon}`;
+    if (this.moonPassCache?.key !== key) this.moonPassCache = { key, pass: moonPass(t, lat, lon) };
+    return { now: moonPosition(t, lat, lon), pass: this.moonPassCache.pass, south: lat < 0 };
+  }
+
   private sunPathToday(hass: HomeAssistant): SunPath | null {
     const lat = hass.config?.latitude;
     const lon = hass.config?.longitude;

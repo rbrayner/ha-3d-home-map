@@ -78,6 +78,8 @@ export interface CardConfig {
   device_actions?: Record<string, DeviceActions>;
   /** Heatmap of the rooms: none | temperature | humidity | co2 | values (the numbers at the room names). */
   heatmap?: "none" | "temperature" | "humidity" | "co2" | "values" | "cleaning";
+  /** The moon at its real place over the house, and its way (default on). */
+  moon?: boolean;
   /** The rooms that a robot vacuum cleaned, for the mode "cleaning" (docs/robot.md). */
   cleaning?: CleaningOptions;
   /** The use and the cost of energy, on the map (docs/card-options.md). */

@@ -155,7 +155,7 @@ test("the energy panel shows the values of now and of the past, and calls no ser
 
   await card.getByRole("button", { name: "Time travel" }).click();
   await page.waitForFunction(() => window.view().replay && window.view().hass.states["sensor.energy_today"].state !== "9.4");
-  const past = await page.evaluate(() => Number(window.view().hass.states["sensor.energy_today"].state));
+  const past = await page.evaluate(() => Number(window.view().hass.states["sensor.energy_today"].state).toFixed(1).replace(".0", ""));
   await panel.getByText(`${past} kWh`, { exact: true }).waitFor();
   // the open panel has room for its values, and ends above the buttons
   const box = await panel.boundingBox();
@@ -166,6 +166,22 @@ test("the energy panel shows the values of now and of the past, and calls no ser
   await panel.getByTitle("Open the energy page").click();
   assert.equal(await page.evaluate(() => location.pathname), "/energy");
   assert.deepEqual(await page.evaluate(() => window.calls), []);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("the moon is at its real place, now and in the past, and an option hides it", async () => {
+  const { page, errors } = await open("card&tt");
+  const moon = () => page.evaluate(() => window.view().viewer.moonFx.group.getObjectByName("moon")?.position.toArray() ?? null);
+  await page.waitForFunction(() => window.view().viewer.moonFx.group.getObjectByName("moon"));
+  const now = await moon();
+
+  await page.locator("neonplan3d-card").getByRole("button", { name: "Time travel" }).click();
+  await page.waitForFunction(() => window.view().replay);
+  await page.waitForFunction((before) => window.view().viewer.moonFx.group.getObjectByName("moon").position.x !== before[0], now);
+
+  await page.evaluate(() => window.fp3dCard.setConfig({ ...window.fp3dCard._config, moon: false }));
+  await page.waitForFunction(() => !window.view().viewer.moonFx.group.children.length);
   assert.deepEqual(errors, []);
   await page.close();
 });

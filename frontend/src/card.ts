@@ -609,6 +609,7 @@ export class Floorplan3dCard extends LitElement {
               .deviceActions=${this._config?.device_actions ?? null}
               .heatMode=${heat}
               .cleaning=${this._config?.cleaning ?? null}
+              .moon=${this._config?.moon !== false}
               .alsoInHistory=${energyPanelEntities(this._config?.energy_panel ?? null)}
               .theme=${this._config?.theme ?? "neon"}
               .zoomStyle=${this._config?.zoom_style ?? null}

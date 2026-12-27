@@ -109,6 +109,18 @@ The panel uses the function of the original that draws the curve of the day.
 - `frontend/src/types.ts`: the currency of Home Assistant. `frontend/src/i18n.ts` has
   `formatPower`, which was in `view3d.ts`.
 
+### The moon
+
+The original draws a moon in the right phase, at an invented place. Our map calculates its real
+direction and height, and draws its way over the house, with its rise and set. The card option
+`moon: false` gives the original back. The code is in `frontend/src/moon-path.ts` and
+`frontend/src/viewer/moon-fx.ts`.
+
+- `frontend/src/viewer/sky.ts`: its own moon only without ours. The drawing of the phase is a
+  function that both use.
+- `frontend/src/viewer/sun-fx.ts`: its strand and its tags are for the moon too. A long time in
+  a tag gets a smaller letter.
+
 ## Import a new version of the original
 
 1. Clone the original at the new tag, outside this repo.

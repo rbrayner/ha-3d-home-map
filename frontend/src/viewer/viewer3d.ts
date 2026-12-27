@@ -51,6 +51,7 @@ import { SunFx } from "./sun-fx.ts";
 import { blockShadows, houseShadow, shadowBox, sunEdge } from "./sun-shadow.ts";
 import { placedSurroundings, surroundKey } from "../surroundings.ts";
 import type { SunPath } from "../sun-path.ts";
+import { MoonFx, type MoonView } from "./moon-fx.ts";
 import { sunArcFrame, type SunArcFrame } from "./sun-arc.ts";
 import { GROUND, groundFace, groundFloor, roofFaces, roofWindowRoom, wallFaces } from "../solar.ts";
 import { buildSolarLive, solarLiveMaterial, writeSolarLevels, type SolarLive } from "./solar-live.ts";
@@ -610,6 +611,9 @@ export class FloorplanViewer {
   private roofGeos: RoofGeometry[] = [];
   /** The sun's arc in the sky and the house's shadow on the ground (built only when the sun has moved a little). */
   private sunFx = new SunFx();
+  private moonFx = new MoonFx();
+  private moon: MoonView | null = null;
+  private moonSig = "";
   private sunPath: SunPath | null = null;
   private shadowSig = "";
   private arcSig = "";
@@ -875,7 +879,7 @@ export class FloorplanViewer {
     (this.mist.material as PointsMaterial).map = this.haloTexture;
     this.skyDisc.visible = false;
     this.skyDisc.renderOrder = -1;
-    this.scene.add(this.rain, this.snow, this.mist, this.skyDisc, this.sunFx.group);
+    this.scene.add(this.rain, this.snow, this.mist, this.skyDisc, this.sunFx.group, this.moonFx.group);
     this.controls = this.makeControls();
     // the real sky: a 2D canvas behind the 3D one (first in the host, so the look's own layers stay above it)
     this.sky = new SkyLayer(this.camera, () => this.lowQuality, () => this.mapEdge());
@@ -1973,6 +1977,49 @@ export class FloorplanViewer {
     this.invalidate();
   }
 
+  /** Where the moon is, and its way over the house (null: no place known, or not wanted). */
+  setMoon(moon: MoonView | null): void {
+    this.moon = moon;
+    this.placeSky();
+    this.placeRealSky();
+    this.buildMoon();
+    this.invalidate();
+  }
+
+  /** The dome of the sun's arc: a direction in the sky -> a place around the house. */
+  private onDome(frame: SunArcFrame): (azimuth: number, elevation: number, lift?: number) => [number, number, number] {
+    const north = (this.building?.settings.north ?? 0) * DEG;
+    return (azimuth, elevation, lift = 0) => {
+      const e = elevation * DEG;
+      const a = north + azimuth * DEG;
+      return [frame.x + Math.sin(a) * Math.cos(e) * frame.r, frame.y + Math.sin(e) * frame.r + lift, frame.z - Math.cos(a) * Math.cos(e) * frame.r];
+    };
+  }
+
+  /** The setting of the sun's arc (⚙ House) hides the moon too. */
+  private moonOn(): boolean {
+    return !!this.moon && !!this.building && this.building.settings.sun_shadow !== false && !this.options.safeFx;
+  }
+
+  private buildMoon(): void {
+    const frame = this.moonOn() ? this.arcFrame() : null;
+    const cloud = this.weather?.cloud ?? 0;
+    const sig = frame && this.moon ? JSON.stringify([this.theme, this.moon.now.azimuth.toFixed(1), this.moon.now.elevation.toFixed(1), this.moon.pass.points[0]?.t, this.building?.settings.north, frame, cloud.toFixed(1), this.hourCycle]) : "";
+    if (sig === this.moonSig) return;
+    this.moonSig = sig;
+    if (!frame || !this.moon) return this.moonFx.clear();
+    // a little inside the sun's arc, so that the two never lie in each other
+    const dome = { ...frame, r: frame.r * 0.93 };
+    this.moonFx.set({
+      ...this.moon,
+      at: this.onDome(dome),
+      time: (t) => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", ...this.hourCycle }),
+      size: dome.r * 0.03,
+      fade: 1 - 0.7 * cloud,
+      light: this.theme !== "neon",
+    });
+  }
+
   /** Weather outside: particles over the plot, fog, a dimmer sun; nothing on the tablet level but the dimming. */
   setWeather(weather: WeatherView | null): void {
     this.weather = weather;
@@ -2133,7 +2180,7 @@ export class FloorplanViewer {
     const cloud = w?.cloud ?? 0;
     const night = !sun || sun.elevation < -3;
     // by night the real sky draws the moon in its phase: no second, flat moon in 3D
-    if (!sun || !w || w.disc === false || cloud > 0.85 || (!night && sun.elevation < 1) || this.realSkyOn()) {
+    if (!sun || !w || w.disc === false || cloud > 0.85 || (!night && sun.elevation < 1) || (night && this.moonOn()) || this.realSkyOn()) {
       this.skyDisc.visible = false;
       return;
     }
@@ -2203,6 +2250,7 @@ export class FloorplanViewer {
    */
   private buildSunFx(): void {
     this.usePalette();
+    this.buildMoon();
     const b = this.building;
     const sun = this.sun;
     const on = !!b && !!sun && b.settings.sun_shadow !== false && !this.options.safeFx;
@@ -2731,6 +2779,7 @@ export class FloorplanViewer {
       (o.material as Material).dispose();
     }
     this.sunFx.dispose();
+    this.moonFx.clear();
     this.resizeObserver.disconnect();
     this.intersection?.disconnect();
     document.removeEventListener("visibilitychange", this.onVisibility);
@@ -2866,7 +2915,7 @@ export class FloorplanViewer {
     const now = new Date();
     const input = off
       ? null
-      : { sun: this.sun, north: b.settings.north ?? 0, cloud: w?.cloud ?? 0, wind: w?.wind ?? 0, mode: mode as "full" | "overlay", date: now };
+      : { sun: this.sun, north: b.settings.north ?? 0, cloud: w?.cloud ?? 0, wind: w?.wind ?? 0, mode: mode as "full" | "overlay", date: now, moon: !this.moonOn() };
     // set again only when something changed (the minute keeps the stars turning and the moon's phase current)
     const key = input ? JSON.stringify({ ...input, date: Math.floor(now.getTime() / 60_000), q: this.lowQuality }) : "off";
     if (key === this.skyKey) return;

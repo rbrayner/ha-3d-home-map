@@ -17,6 +17,8 @@ export interface SkyInput {
   /** "full": the sky paints its own colours (light and natural looks); "overlay": only stars, moon, glow and clouds over the look's own sky (neon). */
   mode: "full" | "overlay";
   date: Date;
+  /** Draw a moon at an invented place: only when its real place is not in the view (moon-fx.ts). */
+  moon: boolean;
 }
 
 type RGB = [number, number, number];
@@ -279,10 +281,10 @@ export class SkyLayer {
       }
     }
     // the moon in its real phase: as far round from the sun as its phase says (full moon opposite it), high in the picture
-    if (input.sun && day < 0.5 && input.cloud < 0.97) {
+    if (input.moon && input.sun && day < 0.5 && input.cloud < 0.97) {
       const phase = moonPhase(input.date);
       const p = this.onScreen((input.sun.azimuth + phase * 360) % 360, 40 + 0.3 * Math.min(40, Math.max(0, -input.sun.elevation)), w, fr, input.north);
-      if (p && p[1] < horizonY) this.drawMoon(ctx, p[0], p[1], 11 * dpr, phase, (1 - day * 1.8) * (1 - input.cloud * 0.6));
+      if (p && p[1] < horizonY) drawMoon(ctx, p[0], p[1], 11 * dpr, phase, (1 - day * 1.8) * (1 - input.cloud * 0.6));
     }
     // clouds: soft banks that drift with the wind (only with the weather outside)
     if (input.cloud > 0.04) {
@@ -314,36 +316,36 @@ export class SkyLayer {
       }
     }
   }
+}
 
-  /** The moon: a pale disc with the dark part of its phase cut away (lit from the right while it waxes). */
-  private drawMoon(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, phase: number, alpha: number): void {
-    if (alpha <= 0.02) return;
-    const lit = 0.5 - 0.5 * Math.cos(phase * Math.PI * 2); // 0 new … 1 full
-    ctx.save();
-    // a soft halo, brighter towards full moon
-    const halo = ctx.createRadialGradient(x, y, r * 0.8, x, y, r * 4);
-    halo.addColorStop(0, `rgba(200,215,255,${0.18 * lit * alpha})`);
-    halo.addColorStop(1, "rgba(200,215,255,0)");
-    ctx.fillStyle = halo;
-    ctx.fillRect(x - r * 4, y - r * 4, r * 8, r * 8);
-    // the dark disc faintly, then the lit part
-    ctx.fillStyle = `rgba(120,130,160,${0.18 * alpha})`;
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = `rgba(236,240,250,${0.92 * alpha})`;
-    ctx.beginPath();
-    const waxing = phase < 0.5;
-    // the lit limb: a half circle on the lit side, closed by an ellipse whose width follows the phase
-    const k = Math.cos(phase * Math.PI * 2); // 1 new … −1 full
-    if (waxing) {
-      ctx.arc(x, y, r, -Math.PI / 2, Math.PI / 2, false);
-      ctx.ellipse(x, y, Math.abs(k) * r, r, 0, Math.PI / 2, -Math.PI / 2, k > 0);
-    } else {
-      ctx.arc(x, y, r, Math.PI / 2, -Math.PI / 2, false);
-      ctx.ellipse(x, y, Math.abs(k) * r, r, 0, -Math.PI / 2, Math.PI / 2, k > 0);
-    }
-    ctx.fill();
-    ctx.restore();
+/** The moon: a pale disc with the dark part of its phase cut away (lit from the right while it waxes). */
+export function drawMoon(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, phase: number, alpha: number): void {
+  if (alpha <= 0.02) return;
+  const lit = 0.5 - 0.5 * Math.cos(phase * Math.PI * 2); // 0 new … 1 full
+  ctx.save();
+  // a soft halo, brighter towards full moon
+  const halo = ctx.createRadialGradient(x, y, r * 0.8, x, y, r * 4);
+  halo.addColorStop(0, `rgba(200,215,255,${0.18 * lit * alpha})`);
+  halo.addColorStop(1, "rgba(200,215,255,0)");
+  ctx.fillStyle = halo;
+  ctx.fillRect(x - r * 4, y - r * 4, r * 8, r * 8);
+  // the dark disc faintly, then the lit part
+  ctx.fillStyle = `rgba(120,130,160,${0.18 * alpha})`;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = `rgba(236,240,250,${0.92 * alpha})`;
+  ctx.beginPath();
+  const waxing = phase < 0.5;
+  // the lit limb: a half circle on the lit side, closed by an ellipse whose width follows the phase
+  const k = Math.cos(phase * Math.PI * 2); // 1 new … −1 full
+  if (waxing) {
+    ctx.arc(x, y, r, -Math.PI / 2, Math.PI / 2, false);
+    ctx.ellipse(x, y, Math.abs(k) * r, r, 0, Math.PI / 2, -Math.PI / 2, k > 0);
+  } else {
+    ctx.arc(x, y, r, Math.PI / 2, -Math.PI / 2, false);
+    ctx.ellipse(x, y, Math.abs(k) * r, r, 0, -Math.PI / 2, Math.PI / 2, k > 0);
   }
+  ctx.fill();
+  ctx.restore();
 }

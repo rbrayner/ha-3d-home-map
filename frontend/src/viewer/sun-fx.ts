@@ -40,7 +40,7 @@ const MAX_PX = 1024;
 /** Sides of the strand's tube. */
 const SIDES = 6;
 
-type V3 = [number, number, number];
+export type V3 = [number, number, number];
 
 /** What the arc is drawn from (all positions in the scene). */
 export interface ArcInput {
@@ -258,7 +258,7 @@ function dayColor(elevation: number, light: boolean): Color {
 }
 
 /** A tube along the points with a colour per point (a few sides, enough for a thin strand). */
-function tubeGeometry(pts: V3[], radius: number, colors: Color[]): Geometry {
+export function tubeGeometry(pts: V3[], radius: number, colors: Color[]): Geometry {
   const pos: number[] = [];
   const col: number[] = [];
   const index: number[] = [];
@@ -294,7 +294,7 @@ function tubeGeometry(pts: V3[], radius: number, colors: Color[]): Geometry {
   return g;
 }
 
-function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+export function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
@@ -349,24 +349,34 @@ function sunTexture(light: boolean): CanvasTexture {
   return new CanvasTexture(c);
 }
 
-/** A rounded tag with a time (sunrise or sunset). */
-function tagTexture(text: string, light: boolean): CanvasTexture {
+/** The colours of a tag: its ground, its line, and its text, on the dark looks and on the light ones. */
+const TAGS = {
+  sun: { dark: ["rgba(20,12,4,0.72)", "rgba(255,196,107,0.85)", "#ffe2a8"], light: ["rgba(255,248,236,0.92)", "rgba(224,123,0,0.9)", "#a34f00"] },
+  moon: { dark: ["rgba(8,12,28,0.72)", "rgba(185,200,242,0.85)", "#dfe7ff"], light: ["rgba(242,245,255,0.92)", "rgba(91,107,148,0.9)", "#3a4668"] },
+};
+
+/** A rounded tag with a time (a rise or a set). */
+export function tagTexture(text: string, light: boolean, look: keyof typeof TAGS = "sun"): CanvasTexture {
   const [c, ctx] = canvas(320, 104);
   ctx.font = "600 52px system-ui, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
+  // a long text (the moon, 12 hours) gets a smaller letter instead of a cut one
+  const wide = ctx.measureText(text).width;
+  if (wide > 248) ctx.font = `600 ${Math.floor((52 * 248) / wide)}px system-ui, sans-serif`;
   const w = Math.min(304, ctx.measureText(text).width + 56);
   const x = (320 - w) / 2;
   ctx.beginPath();
   // no roundRect on old Fire-tablet WebViews: a plain box there
   if (typeof ctx.roundRect === "function") ctx.roundRect(x, 10, w, 84, 42);
   else ctx.rect(x, 10, w, 84);
-  ctx.fillStyle = light ? "rgba(255,248,236,0.92)" : "rgba(20,12,4,0.72)";
+  const [ground, line, ink] = TAGS[look][light ? "light" : "dark"];
+  ctx.fillStyle = ground;
   ctx.fill();
   ctx.lineWidth = 4;
-  ctx.strokeStyle = light ? "rgba(224,123,0,0.9)" : "rgba(255,196,107,0.85)";
+  ctx.strokeStyle = line;
   ctx.stroke();
-  ctx.fillStyle = light ? "#a34f00" : "#ffe2a8";
+  ctx.fillStyle = ink;
   ctx.fillText(text, 160, 54);
   return new CanvasTexture(c);
 }
