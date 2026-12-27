@@ -88,7 +88,8 @@ The code is in `frontend/src/viewer/christmas-tree.ts`.
 - `frontend/src/viewer/furniture.ts`, `frontend/src/viewer/furniture.test.ts`: its branches.
 - `frontend/src/viewer/viewer3d.ts`: its lights follow the plan and the entity.
 - `frontend/src/i18n.ts`: its name. The other languages have it in `frontend/lang/`.
-- `preview/demo-data.js`, `preview/demo-history.js`: a tree in the demo house.
+- `preview/demo-data.js`, `preview/demo-history.js`: a tree in the demo house, and its TV has a
+  media player.
 
 ### The rooms that a robot cleaned
 
@@ -127,6 +128,16 @@ The panel uses the function of the original that draws the curve of the day.
 
 - `frontend/src/types.ts`: the currency of Home Assistant. `frontend/src/i18n.ts` has
   `formatPower`, which was in `view3d.ts`.
+
+### The scenes on the screens
+
+The card option `tv_screens` (`frontend/src/tv-screens.ts`) gives a lit TV a moving scene
+(`frontend/src/viewer/tv-scenes.ts`). The original has a plain light there. The browser loads the
+scenes only when a TV needs them.
+
+- `frontend/src/viewer/viewer3d.ts`: puts the scenes on the screens.
+- `frontend/src/card.ts`, `frontend/src/card-config.ts`, `frontend/src/components/view3d.ts`: the
+  option.
 
 ### The moon
 

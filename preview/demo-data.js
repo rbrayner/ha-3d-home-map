@@ -478,7 +478,7 @@ EG.furniture = [
   item("rug", 3.6, -4.0, 2.4, 3.0, 0.01),
   item("sofa_l", 2.4, -4.0, 2.6, 1.8, 0.82, 270),
   item("coffee_table", 3.9, -4.0, 0.6, 1.1, 0.42),
-  { ...item("tv_board", 5.77, -4.0, 1.8, 0.42, 0.5, 90), pictures: tvPicture },
+  { ...item("tv_board", 5.77, -4.0, 1.8, 0.42, 0.5, 90), pictures: tvPicture, entity: "media_player.tv" },
   { ...item("led_strip", 5.96, -4.0, 1.6, 0.04, 0.03, 90), entity: "light.led_strip" },
   item("armchair", -0.3, -3.0, 0.85, 0.85, 0.8, 270),
   { ...item("radiator", -0.82, -3.0, 1.0, 0.1, 0.6, 270), entity: "climate.living_room" },

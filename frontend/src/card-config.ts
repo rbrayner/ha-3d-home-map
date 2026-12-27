@@ -4,6 +4,7 @@ import type { EnergyPanelOptions } from "./energy-panel.ts";
 import type { CleaningOptions } from "./cleaned.ts";
 import type { IdleStates } from "./idle-states.ts";
 import type { SheerCovers } from "./sheer-covers.ts";
+import type { TvScreens } from "./tv-screens.ts";
 import type { PhonePlace } from "./phone.ts";
 import type { Building, CardTemplate, StartView } from "./model.ts";
 import type { Quality, WallMode } from "./viewer/viewer3d.ts";
@@ -80,6 +81,8 @@ export interface CardConfig {
   device_actions?: Record<string, DeviceActions>;
   /** Heatmap of the rooms: none | temperature | humidity | co2 | values (the numbers at the room names). */
   heatmap?: "none" | "temperature" | "humidity" | "co2" | "values" | "cleaning";
+  /** What a lit TV shows: a moving scene, or its plain light (docs/card-options.md). */
+  tv_screens?: TvScreens;
   /** The moon at its real place over the house, and its way (default on). */
   moon?: boolean;
   /** At night the moon shines through the windows, as strong as its phase (default on). */

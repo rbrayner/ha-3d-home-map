@@ -119,6 +119,7 @@ import { STAGE, type Theme } from "../themes.ts";
 import { allStyles, resolveStyle, setCustomStyles, styleById, styleFromText, type StyleDef } from "../looks.ts";
 import { activeByState, type IdleStates } from "../idle-states.ts";
 import type { SheerCovers } from "../sheer-covers.ts";
+import { tvScenes, type TvScreens } from "../tv-screens.ts";
 import { cleanedColors, cleaningColors, cleaningEntities, cleaningHours, type CleaningOptions } from "../cleaned.ts";
 import { HEAT_SCALES, heatColor, heatGradient, roomValues, type HeatMode } from "../heatmap.ts";
 import { furnitureName } from "../furniture-names.ts";
@@ -317,6 +318,7 @@ export class Fp3dView3d extends LitElement {
     cleaning: { attribute: false },
     idleStates: { attribute: false },
     sheerCovers: { attribute: false },
+    tvScreens: { attribute: false },
     alsoInHistory: { attribute: false },
     theme: { attribute: false },
     themeEvening: { attribute: false },
@@ -475,6 +477,8 @@ export class Fp3dView3d extends LitElement {
   /** For the sensor at the symbol of an item: its states without work. */
   declare idleStates: IdleStates | null;
   declare sheerCovers: SheerCovers | null;
+  /** What a lit TV shows in place of its plain light. */
+  declare tvScreens: TvScreens | null;
   /** Entities that the card shows beside the map: time travel gets their history too. */
   declare alsoInHistory: string[];
   /** Imported furniture packs (a new list rebuilds pack furniture). */
@@ -852,6 +856,7 @@ export class Fp3dView3d extends LitElement {
     this.cleaning = null;
     this.idleStates = null;
     this.sheerCovers = null;
+    this.tvScreens = null;
     this.alsoInHistory = [];
     this.theme = "neon";
     this.clock = null;
@@ -1291,7 +1296,7 @@ export class Fp3dView3d extends LitElement {
     }
     if (changed.has("building") || changed.has("theme") || changed.has("floorThumbs") || changed.has("packs")) this.scheduleThumbs();
     // with symbols only in rooms, opening or closing a room changes which ones show
-    const forced = ["building", "markerMode", "heatMode", "cleaning", "idleStates", "sheerCovers", "flows", "alerts", "dimmed"].some((k) => changed.has(k)) || (this.markerMode === "room" && changed.has("roomId"));
+    const forced = ["building", "markerMode", "heatMode", "cleaning", "idleStates", "sheerCovers", "tvScreens", "flows", "alerts", "dimmed"].some((k) => changed.has(k)) || (this.markerMode === "room" && changed.has("roomId"));
     // time travel: a tick moves the clock even when no replayed state changed – the trail and a camera's
     // detections follow it (one sync per tick at most, and only when they are shown)
     const ticked = this.replayTicked && !!this.replay;
@@ -3379,7 +3384,8 @@ export class Fp3dView3d extends LitElement {
                 ? ([0.22, 0.88, 1] as [number, number, number])
                 : null;
           const picture = live?.picture ?? null;
-          if (color) screens.set(f.id, { color, level: st.state === "playing" ? 1 : 0.6, picture, ring: ringed && hasFeature("sound") && st.state === "playing" });
+          const scenes = media && !picture ? tvScenes(this.tvScreens, st.entity_id) : null;
+          if (color) screens.set(f.id, { color, level: st.state === "playing" ? 1 : 0.6, picture, scenes, ring: ringed && hasFeature("sound") && st.state === "playing" });
         }
         // a pack's towel radiator on a switch or thermostat alone (no "state from"): it glows warm on the wall behind
         // it while that is on – it has no screen or lamp to light (#1311)

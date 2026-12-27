@@ -4,6 +4,15 @@ A version has two parts: the version of the original, then ours. `4.3.1+home.2` 
 release from NeonPlan 3D 4.3.1. [The changelog of the original](docs/upstream/CHANGELOG.md)
 has the changes before ours.
 
+## 4.3.1+home.3
+
+- A lit TV can show a small moving scene in place of its plain light, with the new option
+  [`tv_screens`](https://github.com/rbrayner/ha-3d-home-map/blob/main/docs/card-options.md#tv_screens):
+  a volcano, a desert, a castle, a battle in space, a black hole, a sunset, an aquarium, a fire, or
+  planets.
+
+`robot_room.zip` has no change.
+
 ## 4.3.1+home.2
 
 - A closed curtain of a thin fabric lets a part of the light in, with the new option

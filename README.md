@@ -19,6 +19,7 @@ independent, modified copy, not the official product. If you like the map, suppo
 | [Rooms that the robot vacuum cleaned](docs/robot.md), in colors | No | Yes |
 | [Christmas tree](docs/christmas-tree.md) with lights that blink | In a pack that needs an account | Included |
 | [Light through a thin curtain](docs/card-options.md#sheer_covers), behind it a blackout | Each curtain is opaque | A weak light by day |
+| [Scenes on a lit TV](docs/card-options.md#tv_screens) | A plain light | Nine small moving scenes, or the plain light |
 | [The moon](docs/card-options.md#moon) | Right phase, invented place | Real place, rise and set, name of the phase, light through the windows |
 
 The other Pro functions of the original stay locked here:

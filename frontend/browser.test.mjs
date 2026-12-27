@@ -126,6 +126,31 @@ test("the Christmas tree is lit when its outlet is on, and dark when it is off",
   await page.close();
 });
 
+test("a lit TV shows a moving scene with the option, and a dark one nothing", async () => {
+  const { page, errors } = await open("card");
+  const count = (n) => page.waitForFunction((n) => window.view().viewer.tvScenes.size === n, n);
+  const option = (tv_screens) => page.evaluate((tv_screens) => window.fp3dCard.setConfig({ ...window.fp3dCard._config, tv_screens }), tv_screens);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  assert.equal(await page.evaluate(() => window.view().viewer.tvScenes.size), 0);
+  await option("films");
+  await count(1);
+  const frame = () => page.evaluate(() => [...window.view().viewer.tvScenes.values()][0].ctx.canvas.toDataURL());
+  const first = await frame();
+  await page.waitForFunction((first) => [...window.view().viewer.tvScenes.values()][0].ctx.canvas.toDataURL() !== first, first);
+  await option({ "media_player.tv": "glow" });
+  await count(0);
+  await option("random");
+  await count(1);
+  await page.evaluate(() => {
+    const card = window.fp3dCard;
+    card.hass = { ...card.hass, states: { ...card.hass.states, "media_player.tv": { ...card.hass.states["media_player.tv"], state: "off" } } };
+  });
+  await count(0);
+  assert.equal(await page.evaluate(() => window.view().viewer.sceneTimer), undefined);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
 test("the button Cleaning colors the floors, now and in the past", async () => {
   const { page, errors } = await open("card&tt");
   const card = page.locator("neonplan3d-card");

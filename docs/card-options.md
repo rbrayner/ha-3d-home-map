@@ -130,6 +130,47 @@ cover. The light must pass both:
 
 The patch of the sun is there only while the sun is on the side of the window.
 
+## `tv_screens`
+
+A lit TV shows a plain light, as in the original. With this option, it shows a small moving scene:
+
+![A TV with the scene black_hole](images/tv.jpg)
+
+```yaml
+type: custom:neonplan3d-card
+tv_screens: random
+```
+
+| Value | The screen |
+|---|---|
+| `glow` | The plain light (default) |
+| `random` | Each scene of this table, by chance, for one minute each |
+| `films` | By chance: `volcano`, `desert`, `castle`, `space_battle`, `black_hole` |
+| `volcano` | A volcano at night, a dark tower, and a group that walks along a ridge |
+| `desert` | Dunes under two moons, and a giant worm |
+| `castle` | A castle at a lake, candles in the air, and a flight on a broom |
+| `space_battle` | A big ship over a planet, and small ones that fire |
+| `black_hole` | A black hole with its ring of light, and a ship that turns |
+| `landscape` | A sunset at the sea |
+| `aquarium` | Fish, plants, and bubbles |
+| `fireplace` | A fire |
+| `planets` | A planet with a ring, and its moons |
+
+To give each TV its own value, name its media player. A TV that is not in the list keeps the
+plain light:
+
+```yaml
+tv_screens:
+  media_player.example_living_room: films
+  media_player.example_bedroom: aquarium
+```
+
+- The item of the TV in the plan needs a media player as its entity. It must be on.
+- The scene is not what the TV really shows. The map draws it from the time, and loads no file.
+- The scenes for films are drawings of our own. They have no picture, name, or figure of a film.
+- A screen outside the view stands still, and also one in a hidden page. If the device asks for
+  reduced motion, the scene never moves.
+
 ## `cleaning`
 
 The color of each floor says how long ago the robot cleaned it. The [guide of the

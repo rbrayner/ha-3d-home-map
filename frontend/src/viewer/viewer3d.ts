@@ -33,11 +33,15 @@ export const loadWalk = (): Promise<typeof import("./walk.ts")> => import("./wal
 // Winter and Pool Pro parts: split off as well, loaded the first time a house has snow, lights, a firework or a pool.
 type WinterParts = typeof import("./winter.ts");
 type PoolParts = typeof import("./pool-water.ts");
+type SceneParts = typeof import("./tv-scenes.ts");
 let winterParts: WinterParts | null = null;
 let poolParts: PoolParts | null = null;
 let winterLoad: Promise<WinterParts> | null = null;
 let poolLoad: Promise<PoolParts> | null = null;
 const loadWinter = (): Promise<WinterParts> => (winterLoad ??= import("./winter.ts").then((m) => (winterParts = m)));
+let sceneParts: SceneParts | null = null;
+let sceneLoad: Promise<SceneParts> | null = null;
+const loadScenes = (): Promise<SceneParts> => (sceneLoad ??= import("./tv-scenes.ts").then((m) => (sceneParts = m)));
 const loadPools = (): Promise<PoolParts> => (poolLoad ??= import("./pool-water.ts").then((m) => (poolParts = m)));
 
 /** three.js classes lent to the fun packs' bundle (so it carries no copy of three.js). */
@@ -51,6 +55,8 @@ import { SunFx } from "./sun-fx.ts";
 import { blockShadows, houseShadow, shadowBox, sunEdge } from "./sun-shadow.ts";
 import { placedSurroundings, surroundKey } from "../surroundings.ts";
 import type { SunPath } from "../sun-path.ts";
+import type { SceneName } from "../tv-screens.ts";
+import type { TvScene } from "./tv-scenes.ts";
 import { MoonFx, type MoonView } from "./moon-fx.ts";
 import { sunArcFrame, type SunArcFrame } from "./sun-arc.ts";
 import { GROUND, groundFace, groundFloor, roofFaces, roofWindowRoom, wallFaces } from "../solar.ts";
@@ -286,6 +292,8 @@ export interface ScreenState {
   level: number;
   /** Picture of what is running (app icon or cover art from the media player), if any. */
   picture?: string | null;
+  /** The moving pictures that it can show (../tv-screens.ts). */
+  scenes?: readonly SceneName[] | null;
   /** No glow frame around the screen (a logo from a picture rule stands on its own). */
   plain?: boolean;
   /** Furniture with a state: glowing faces on top of the item instead of a screen – the whole top, or a half of it. */
@@ -598,6 +606,9 @@ export class FloorplanViewer {
   /** Smart fridge doors: how far each stands open (0…1) and where it is going. */
   private fridges = new Map<string, { l: number; r: number; tl: number; tr: number }>();
   private screens = new Map<string, ScreenState>();
+  /** The moving pictures on the screens, by furniture id. */
+  private tvScenes = new Map<string, TvScene>();
+  private sceneTimer: ReturnType<typeof setInterval> | undefined;
   /** Entities behind furniture (TV, …) and openings (blind, contact), for tapping them in 3D. */
   private pickFurniture = new Map<string, string>();
   private pickOpenings = new Map<string, string>();
@@ -2517,6 +2528,7 @@ export class FloorplanViewer {
   setScreens(screens: Map<string, ScreenState>): void {
     this.screens = screens;
     for (const fv of this.floors) this.buildScreens(fv);
+    this.dropScenes((id) => !screens.get(id)?.scenes);
     this.invalidate();
   }
 
@@ -2823,6 +2835,7 @@ export class FloorplanViewer {
     this.packSpins.clear();
     for (const { tree } of this.trees.values()) tree.dispose();
     this.trees.clear();
+    this.dropScenes(() => true);
     this.spinMat?.dispose();
     for (const l of this.packLive.values()) {
       l.mesh.geometry.dispose();
@@ -2951,6 +2964,7 @@ export class FloorplanViewer {
     for (const f of this.packSpins.values()) f.group.removeFromParent();
     for (const l of this.packLive.values()) l.group.removeFromParent();
     for (const { tree } of this.trees.values()) tree.group.removeFromParent();
+    for (const scene of this.tvScenes.values()) scene.group.removeFromParent();
     for (const fv of this.floors) {
       for (const pic of fv.screenPics.values()) {
         (pic.mesh.material as Material).dispose();
@@ -3966,6 +3980,7 @@ export class FloorplanViewer {
       mat.transparent = fv.o < 0.999;
       mat.opacity = fv.o;
     }
+    for (const f of fv.floor.furniture) this.tvScenes.get(f.id)?.fade(fv.o);
   }
 
   /** Advance the floor animation; returns true while something still moves. */
@@ -4822,6 +4837,7 @@ export class FloorplanViewer {
       }
       const r = screenRect(f, fv.floor);
       if (!r) continue;
+      if (st.scenes) continue;
       const core = new Color(...st.color.map((v) => Math.min(1, v * (0.35 + 0.65 * st.level))) as [number, number, number]);
       const edge = new Color(0, 0, 0);
       const z = r.z + 0.004;
@@ -4845,8 +4861,54 @@ export class FloorplanViewer {
     this.updateScreenPictures(fv, items);
   }
 
+  /** The moving pictures on the lit screens of a floor. Reduced motion: the picture stands still. */
+  private updateScenes(fv: FloorView, items: Furniture[]): void {
+    const wanted = items.filter((f) => this.screens.get(f.id)?.scenes);
+    if (!wanted.length) return;
+    if (!sceneParts) return void loadScenes().then(() => this.floors.includes(fv) && this.updateScenes(fv, withVehicles(fv.floor, this.parked).furniture.filter((f) => this.screens.has(f.id))), () => undefined);
+    for (const f of wanted) {
+      const r = screenRect(f, fv.floor);
+      if (!r) continue;
+      const names = this.screens.get(f.id)!.scenes!;
+      let scene = this.tvScenes.get(f.id);
+      if (!scene) this.tvScenes.set(f.id, (scene = new sceneParts.TvScene(f.id, names, this.haloTexture)));
+      scene.scenes = names;
+      const a = f.rotation * DEG;
+      const cx = (r.x0 + r.x1) / 2;
+      const z = r.z + 0.008;
+      scene.group.scale.set(r.x1 - r.x0, r.y1 - r.y0, 1);
+      scene.group.rotation.y = -a;
+      scene.group.position.set(f.x + cx * Math.cos(a) - z * Math.sin(a), (r.y0 + r.y1) / 2, f.z + cx * Math.sin(a) + z * Math.cos(a));
+      if (scene.group.parent !== fv.group) fv.group.add(scene.group);
+      scene.fade(fv.o);
+    }
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) this.sceneTimer ??= setInterval(() => this.stepScenes(), SCENE_STEP_MS);
+    this.invalidate();
+  }
+
+  /** The next picture of each scene. A screen outside the view, a hidden page, and a resting tablet cost nothing. */
+  private stepScenes(): void {
+    if (document.hidden || this.resting) return;
+    const now = Date.now();
+    let changed = false;
+    for (const scene of this.tvScenes.values()) if (scene.step(now)) changed = true;
+    if (changed) this.invalidate();
+  }
+
+  private dropScenes(gone: (id: string) => boolean): void {
+    for (const [id, scene] of this.tvScenes) {
+      if (!gone(id)) continue;
+      scene.dispose();
+      this.tvScenes.delete(id);
+    }
+    if (this.tvScenes.size) return;
+    clearInterval(this.sceneTimer);
+    this.sceneTimer = undefined;
+  }
+
   /** App icons or cover art on the screens, fitted into the screen with their own aspect ratio. */
   private updateScreenPictures(fv: FloorView, items: Furniture[]): void {
+    this.updateScenes(fv, items);
     const wanted = new Map(items.map((f) => [f.id, f]).filter(([id]) => !!this.screens.get(id as string)?.picture) as [string, Furniture][]);
     for (const [id, pic] of fv.screenPics) {
       if (wanted.has(id) && this.screens.get(id)!.picture === pic.url) continue;
@@ -7130,6 +7192,9 @@ function makeBlindTexture(): CanvasTexture {
 
 /** The bands of light of a window, behind all of its covers. */
 const bandsOf = (fv: FloorView, place: readonly OpeningInfo[]) => lightBands(place.map((info) => fv.openings.get(info.opening.id) ?? CLOSED));
+
+/** The moving pictures on the screens: 8 a second. */
+const SCENE_STEP_MS = 125;
 
 /** What the light through the windows of a floor depends on. */
 const lightKey = (fv: FloorView, digits: number) => [...fv.openings.values()].map((o) => [o.cover ?? 0, o.slats ?? 0, o.through ?? 0].map((n) => n.toFixed(digits)).join("/")).join(",");
