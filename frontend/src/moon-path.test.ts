@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { moonPass, moonPosition } from "./moon-path.ts";
+import { moonLit, moonPass, moonPhaseName, moonPosition } from "./moon-path.ts";
 
 const BERLIN: [number, number] = [52.52, 13.405];
 const SYDNEY: [number, number] = [-33.87, 151.21];
@@ -55,4 +55,10 @@ test("near the pole the moon can stay up or down for days", () => {
     else if (!pass.rise && !pass.set) up++;
   }
   assert.ok(up > 0 && down > 0, `${up} ${down}`);
+});
+
+test("the phase has a name, and the part of the disc that is lit", () => {
+  const names = [0, 0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.9, 0.99].map(moonPhaseName);
+  assert.deepEqual(names, ["moon_new", "moon_waxing_crescent", "moon_first_quarter", "moon_waxing_gibbous", "moon_full", "moon_waning_gibbous", "moon_last_quarter", "moon_waning_crescent", "moon_new"]);
+  assert.deepEqual([0, 0.25, 0.5, 0.75].map((p) => Math.round(moonLit(p) * 100)), [0, 50, 100, 50]);
 });

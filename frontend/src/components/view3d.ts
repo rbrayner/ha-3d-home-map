@@ -173,7 +173,7 @@ import { pipePlanner } from "../pipe-planner.ts";
 import type { ClockPos } from "../card-config.ts";
 import { Director, HOLD_DEFAULT, directorAny, doorbellCamera, doorbellEntities, doorbellRang, triggerFired, type DirectorSettings, type Shot } from "../director.ts";
 import type { HistorySpec, ReplayInfo } from "../timetravel/types.ts";
-import { moonPass, moonPosition, type MoonPass } from "../moon-path.ts";
+import { moonLit, moonPass, moonPhaseName, moonPosition, type MoonPass } from "../moon-path.ts";
 import { sunPath, type SunPath } from "../sun-path.ts";
 import type { MoonView } from "../viewer/moon-fx.ts";
 import { zoneOf } from "../timetravel/tz.ts";
@@ -338,6 +338,7 @@ export class Fp3dView3d extends LitElement {
     furnishTypes: { attribute: false },
     trail: { type: Boolean },
     moon: { type: Boolean },
+    moonlight: { type: Boolean },
     cameraWall: { attribute: false },
     weather: { type: Boolean },
     sunFx: { attribute: false },
@@ -521,6 +522,8 @@ export class Fp3dView3d extends LitElement {
   declare trail: boolean;
   /** The moon at its real place over the house, and its way. */
   declare moon: boolean;
+  /** At night the moon shines through the windows. */
+  declare moonlight: boolean;
   /** The camera wall: every placed camera's live picture at once (Pro). */
   declare cameraWall: boolean;
   /** Weather outside: rain, snow, fog and clouds from a weather entity, sun and moon from sun.sun. */
@@ -857,6 +860,7 @@ export class Fp3dView3d extends LitElement {
     this.furnish = false;
     this.trail = false;
     this.moon = true;
+    this.moonlight = true;
     this.weather = true;
     this.sunFx = true;
     this.weatherEntityId = null;
@@ -1329,7 +1333,7 @@ export class Fp3dView3d extends LitElement {
       this.listenReplay();
       if (!this.replay) this._info = null;
     }
-    if (changed.has("weather") || changed.has("weatherEntityId") || changed.has("moon")) this.syncDevices(true);
+    if (changed.has("weather") || changed.has("weatherEntityId") || changed.has("moon") || changed.has("moonlight")) this.syncDevices(true);
     if (changed.has("quality") && changed.get("quality") !== undefined) {
       v.setQuality(this.quality);
       this._low = v.low;
@@ -1903,7 +1907,7 @@ export class Fp3dView3d extends LitElement {
     // the compass ring's letters: the first letter of each direction in the user's language
     const letter = (k: I18nKey) => translate(hass, k).charAt(0).toUpperCase();
     v.setSunPath(this.sunFx === false ? null : this.sunPathToday(hass), [letter("compass_n"), letter("compass_e"), letter("compass_s"), letter("compass_w")], { ...hourCycle(hass), timeZone: zoneOf(hass) ?? undefined });
-    v.setMoon(this.moon && this.sunFx !== false ? this.moonNow(hass) : null, this.moon);
+    v.setMoon(this.moon && this.sunFx !== false ? this.moonNow(hass) : null, this.moon, this.moonlight);
     // the style follows the sun, the clock and the helper entity (setStyle ignores a style it already shows)
     v.setStyle(this.effectiveStyle());
     // the weather outside: clouds darken the sky, rain, snow and fog fall over the plot
@@ -6786,7 +6790,9 @@ export class Fp3dView3d extends LitElement {
     // the way changes only when the moon rises or sets
     const key = `${Math.floor(t / 600_000)},${lat},${lon}`;
     if (this.moonPassCache?.key !== key) this.moonPassCache = { key, pass: moonPass(t, lat, lon) };
-    return { now: moonPosition(t, lat, lon), pass: this.moonPassCache.pass, south: lat < 0 };
+    const now = moonPosition(t, lat, lon);
+    const label = `${translate(hass, moonPhaseName(now.phase))} · ${Math.round(moonLit(now.phase) * 100)}%`;
+    return { now, pass: this.moonPassCache.pass, south: lat < 0, label };
   }
 
   private sunPathToday(hass: HomeAssistant): SunPath | null {

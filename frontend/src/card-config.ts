@@ -82,6 +82,8 @@ export interface CardConfig {
   heatmap?: "none" | "temperature" | "humidity" | "co2" | "values" | "cleaning";
   /** The moon at its real place over the house, and its way (default on). */
   moon?: boolean;
+  /** At night the moon shines through the windows, as strong as its phase (default on). */
+  moonlight?: boolean;
   /** The rooms that a robot vacuum cleaned, for the mode "cleaning" (docs/robot.md). */
   cleaning?: CleaningOptions;
   /** For the sensor at the symbol of an item: its states without work. In each other state the symbol is lit. */

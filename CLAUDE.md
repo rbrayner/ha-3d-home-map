@@ -49,6 +49,8 @@ Use only the demo house, or invented data such as `light.example`. Never make
 5. A new or changed picture: open it, look at each part, then add its sha256 to
    `scripts/approved-images.txt`. Take it only from the demo house, in a browser with the time
    zone `Europe/Berlin`. Never add a picture of a real home.
+   GitHub reads the approved list from `main`: put the sha256 there first, in its own commit,
+   and push the picture after that.
 6. Add files by name. Never use `git add .` or `git add -A`.
 7. The author and the committer are `rbrayner` with the `users.noreply.github.com` address. Never
    use a real name or a real e-mail address.

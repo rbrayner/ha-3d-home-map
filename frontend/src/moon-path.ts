@@ -36,6 +36,20 @@ const sin = (deg: number) => Math.sin(deg * RAD);
 const cos = (deg: number) => Math.cos(deg * RAD);
 const turn = (deg: number) => ((deg % 360) + 360) % 360;
 
+/** The part of the disc that is lit: 0 new moon, 1 full moon. */
+export const moonLit = (phase: number): number => (1 - cos(phase * 360)) / 2;
+
+const PHASES = ["moon_new", "moon_waxing_crescent", "moon_first_quarter", "moon_waxing_gibbous", "moon_full", "moon_waning_gibbous", "moon_last_quarter", "moon_waning_crescent"] as const;
+/** A new moon, a quarter, and a full moon have their name for a bit more than a day. */
+const NAMED = 0.02;
+
+/** The key of its name in i18n.ts. */
+export function moonPhaseName(phase: number): (typeof PHASES)[number] {
+  const quarter = Math.round(phase * 4);
+  if (Math.abs(phase - quarter / 4) < NAMED) return PHASES[(quarter % 4) * 2];
+  return PHASES[Math.floor(phase * 4) * 2 + 1];
+}
+
 export function moonPosition(t: number, lat: number, lon: number): MoonNow {
   const days = t / 86_400_000 + 2440587.5 - 2451545;
   const T = days / 36525;

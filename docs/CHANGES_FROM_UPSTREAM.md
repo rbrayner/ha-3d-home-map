@@ -139,6 +139,10 @@ direction and height, and draws its way over the house, with its rise and set. T
   function that both use.
 - `frontend/src/viewer/sun-fx.ts`: its strand and its tags are for the moon too. A long time in
   a tag gets a smaller letter.
+- `frontend/src/viewer/viewer3d.ts`: at night, the patches of the sun are for the moon
+  (`frontend/src/viewer/sky-light.ts`). The card option `moonlight: false` stops this.
+- `frontend/src/i18n.ts`, `frontend/lang/pt.json`: the names of the phases, in English, German,
+  and Portuguese. Another language shows the English names.
 
 ### Corrections in the original code
 
@@ -149,7 +153,8 @@ direction and height, and draws its way over the house, with its rise and set. T
   `frontend/src/components/quick-menu.ts`, `frontend/src/components/room-panel.ts`: a cover, a
   camera, and a person get their picture only from Home Assistant (`frontend/src/picture.ts`).
 - `frontend/src/energy.ts`: the day of a curve can start at the midnight of another time zone.
-- `frontend/build.mjs`: writes the licenses of the packages that are in the built files.
+- `frontend/build.mjs`: writes the licenses of the packages that are in the built files. The limit
+  of the 3D file is 950 KB.
 
 ## Import a new version of the original
 

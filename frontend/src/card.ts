@@ -616,6 +616,7 @@ export class Floorplan3dCard extends LitElement {
               .idleStates=${this._config?.idle_states ?? null}
               .sheerCovers=${this._config?.sheer_covers ?? null}
               .moon=${this._config?.moon !== false}
+              .moonlight=${this._config?.moonlight !== false}
               .alsoInHistory=${energyPanelEntities(this._config?.energy_panel ?? null)}
               .theme=${this._config?.theme ?? "neon"}
               .zoomStyle=${this._config?.zoom_style ?? null}

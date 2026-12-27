@@ -54,6 +54,8 @@ The moon is at its real place over the house, in its phase. A silver line is its
 rise to its set. While it is below the horizon, the moon is faint and under the house, and the
 line is its next way.
 
+At the moon is the name of its phase, and how much of its disc is lit: `Waning gibbous · 80%`.
+
 ![The moon after its rise](images/moon.jpg)
 
 The map calculates this from the date and the location of your home in Home Assistant. It asks
@@ -67,6 +69,24 @@ moon: false
 
 `moon: false` hides it (default: `true`). If the plan hides the arc of the sun, or Home Assistant
 has no location, the sky has the simple moon of the original: the right phase, not the real place.
+
+## `moonlight`
+
+At night, the moon shines through the windows on its side of the house, as a weak blue patch on
+the floor. Its light follows its phase: a full moon gives the most, a half moon one half, and a new
+moon nothing. Clouds make it weaker. Curtains and blackouts stop it as they stop the sun
+([`sheer_covers`](#sheer_covers)).
+
+The light is stronger than in reality, so that you can see it. On a floor of a light color it is
+almost not visible.
+
+```yaml
+type: custom:neonplan3d-card
+moonlight: false
+```
+
+`moonlight: false` stops it (default: `true`). It is also off when the plan hides the sunlight
+through the windows, or when the moon is not at its real place.
 
 ## `idle_states`
 

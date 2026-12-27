@@ -69,6 +69,7 @@ import { lightBands, meanLight, windowPlaces } from "./window-light.ts";
 import { circlePath, cleaningPath, crossesOutline, stepRobot, type RobotInfo, type RobotMotion } from "./robot.ts";
 import { decorDelay, lowEndDevice, petDelay, SLOW_KEY, SLOW_SAMPLES, SLOW_WARMUP_MS, slowFrames } from "./pace.ts";
 import { dayLight, SkyLayer } from "./sky.ts";
+import { skyLight, type SkyLight } from "./sky-light.ts";
 
 export type { RobotInfo } from "./robot.ts";
 
@@ -620,6 +621,7 @@ export class FloorplanViewer {
   private moonFx = new MoonFx();
   private moon: MoonView | null = null;
   private moonWanted = true;
+  private moonlight = true;
   private moonSig = "";
   private sunPath: SunPath | null = null;
   private shadowSig = "";
@@ -1984,10 +1986,12 @@ export class FloorplanViewer {
     this.invalidate();
   }
 
-  /** Where the moon is, and its way over the house (null: no place known). Not `wanted`: no moon at all. */
-  setMoon(moon: MoonView | null, wanted: boolean): void {
+  /** Where the moon is, and its way over the house (null: no place known). Not `wanted`: no moon at all. `light`: it shines through the windows. */
+  setMoon(moon: MoonView | null, wanted: boolean, light = true): void {
     this.moon = moon;
     this.moonWanted = wanted;
+    this.moonlight = light;
+    for (const fv of this.floors) this.buildSun(fv);
     this.placeSky();
     this.placeRealSky();
     this.buildMoon();
@@ -2012,7 +2016,7 @@ export class FloorplanViewer {
   private buildMoon(): void {
     const frame = this.moonOn() ? this.arcFrame() : null;
     const cloud = this.weather?.cloud ?? 0;
-    const sig = frame && this.moon ? JSON.stringify([this.theme, this.moon.now.azimuth.toFixed(1), this.moon.now.elevation.toFixed(1), this.moon.pass.points[0]?.t, this.building?.settings.north, frame, cloud.toFixed(1), this.hourCycle]) : "";
+    const sig = frame && this.moon ? JSON.stringify([this.theme, this.moon.now.azimuth.toFixed(1), this.moon.now.elevation.toFixed(1), this.moon.pass.points[0]?.t, this.building?.settings.north, frame, cloud.toFixed(1), this.hourCycle, this.moon.label]) : "";
     if (sig === this.moonSig) return;
     this.moonSig = sig;
     if (!frame || !this.moon) return this.moonFx.clear();
@@ -4154,27 +4158,27 @@ export class FloorplanViewer {
 
   /**
    * Sunlight through windows that face the sun: each window's opening (reduced by its blind) is
-   * projected along the sun's rays onto the floor as a warm, soft patch.
+   * projected along the sun's rays onto the floor as a warm, soft patch. At night, the same for the moon.
    */
   private buildSun(fv: FloorView): void {
     this.usePalette();
     if (fv.fabricDay !== this.fabricDay() && [...fv.openings.values()].some((o) => o.through)) this.buildOpenings(fv);
     // the patches of sunlight can be switched off in the settings (#266)
-    const sun = this.building?.settings.sun_patches === false ? null : this.sun;
+    const patches = this.building?.settings.sun_patches !== false;
     const north = (this.building?.settings.north ?? 0) * DEG;
     // clouds take most of the sunlight
     const cloud = this.weather?.cloud ?? 0;
+    const light = patches ? skyLight(this.sun, this.moonlight && this.moonOn() ? this.moon!.now : null, cloud) : null;
     // rooms joined without a wall share the sunlight too: the zones belong to the patch's signature
     const zones = lightZonesOf(fv.floor, fv.geo.openRooms);
-    const sig = sun ? `${sun.elevation.toFixed(1)},${sun.azimuth.toFixed(1)},${north},${cloud.toFixed(2)},${lightKey(fv, 2)},${zones.join(".")},${this.roofWindowsKey},${JSON.stringify(this.building?.settings.roof?.windows ?? [])}` : "";
+    const sig = light ? `${light.elevation.toFixed(1)},${light.azimuth.toFixed(1)},${light.color[0]},${light.strength.toFixed(2)},${north},${lightKey(fv, 2)},${zones.join(".")},${this.roofWindowsKey},${JSON.stringify(this.building?.settings.roof?.windows ?? [])}` : "";
     if (sig === fv.sunSig) return;
     fv.sunSig = sig;
     const buf = new GeoBuffer();
-    if (sun && sun.elevation > 2 && cloud < 0.97) {
-      const day = Math.min(1, sun.elevation / 12) * (1 - 0.8 * cloud);
-      const el = sun.elevation * DEG;
-      const az = sun.azimuth * DEG;
-      // horizontal direction towards the sun in plan coordinates (x right, z down, "up" = -z)
+    if (light) {
+      const el = light.elevation * DEG;
+      const az = light.azimuth * DEG;
+      // horizontal direction towards the sun or the moon in plan coordinates (x right, z down, "up" = -z)
       const toSun: [number, number] = [Math.sin(north + az), -Math.cos(north + az)];
       const reach = 1 / Math.tan(el);
       // openings at the same place are one window: the light must pass all of its blinds and curtains
@@ -4199,8 +4203,8 @@ export class FloorplanViewer {
         };
         // the blending adds the patch after the screen's colour conversion: a warmer, fainter colour stays sunlight on
         // the dark floor instead of a grey block (#819), and the edges fade out
-        const k = 0.085 * day * Math.min(1, facing * 1.5) * band.light;
-        const near = new Color(1 * k, 0.72 * k, 0.36 * k);
+        const k = 0.085 * light.strength * Math.min(1, facing * 1.5) * band.light;
+        const near = new Color(...light.color).multiplyScalar(k);
         const far = near.clone().multiplyScalar(0.5);
         const len = dist(top) - dist(sill);
         const col = (s: number, y: number) => near.clone().lerp(far, (y - sill) / (top - sill)).multiplyScalar(sunEdge(s, info.width) * sunEdge(dist(y) - dist(sill), len));
@@ -4231,7 +4235,7 @@ export class FloorplanViewer {
           }
         }
       }
-      this.pushRoofSun(fv, buf, zones, toSun, el, day);
+      this.pushRoofSun(fv, buf, zones, toSun, el, light);
     }
     fv.sunMesh.geometry.dispose();
     fv.sunMesh.geometry = buf.geometry();
@@ -4243,7 +4247,7 @@ export class FloorplanViewer {
    * Sunlight through the roof windows over this floor's rooms (#482): the window's glass, less its blind, cast
    * along the sun's rays onto the floor, kept inside the room under it (and rooms joined to it without a wall).
    */
-  private pushRoofSun(fv: FloorView, buf: GeoBuffer, zones: number[], toSun: [number, number], el: number, day: number): void {
+  private pushRoofSun(fv: FloorView, buf: GeoBuffer, zones: number[], toSun: [number, number], el: number, light: SkyLight): void {
     const b = this.building;
     const windows = b?.settings.roof?.windows ?? [];
     if (!b || !windows.length) return;
@@ -4282,7 +4286,7 @@ export class FloorplanViewer {
       // daylight from the sky: a soft patch straight under the window, also when the sun is on the other side
       // of the roof or so low that its patch would fall onto the walls of a small room (D340)
       const below = (p: number[]): number[] => [p[0], 0.019, p[2]];
-      const sky = 0.04 * day;
+      const sky = 0.04 * light.strength;
       patch([below(a), below(c), below(top1), below(top0)], new Color(0.75 * sky, 0.85 * sky, 1 * sky));
       if (facing < 0.05) continue;
       // a point of the glass, followed down the sun's rays to the floor (at most 7 m away)
@@ -4290,8 +4294,8 @@ export class FloorplanViewer {
         const t = Math.min(7, (p[1] - fv.floor.elevation) / Math.tan(el));
         return [p[0] - toSun[0] * t, 0.02, p[2] - toSun[1] * t];
       };
-      const k = 0.1 * day * Math.min(1, facing * 1.5);
-      patch([ground(a), ground(c), ground(top1), ground(top0)], new Color(1 * k, 0.72 * k, 0.36 * k));
+      const k = 0.1 * light.strength * Math.min(1, facing * 1.5);
+      patch([ground(a), ground(c), ground(top1), ground(top0)], new Color(...light.color).multiplyScalar(k));
     }
   }
 

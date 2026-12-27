@@ -11,6 +11,8 @@ export interface MoonView {
   pass: MoonPass;
   /** South of the equator the lit side of the moon is the other one. */
   south: boolean;
+  /** The name of the phase, and how much of the disc is lit. */
+  label: string;
 }
 
 export interface MoonInput extends MoonView {
@@ -48,6 +50,10 @@ export class MoonFx {
     }
     const disc = this.sprite(moonTexture(m.now.phase, m.south), m.size * 6, m.size * 6, m.at(m.now.azimuth, m.now.elevation), up ? m.fade : 0.45 * m.fade, !up);
     disc.name = "moon";
+    // near the horizon it is above the moon: below it are the times of the rise and the set
+    const side = Math.abs(m.now.elevation) < 25 ? 1 : -1;
+    const label = this.sprite(tagTexture(m.label, m.light, "moon", 640), m.size * 11.5, m.size * 1.87, m.at(m.now.azimuth, m.now.elevation, side * m.size * 3), Math.max(0.6, strength), true);
+    label.name = "moon-phase";
   }
 
   clear(): void {

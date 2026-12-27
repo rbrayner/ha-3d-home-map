@@ -356,16 +356,17 @@ const TAGS = {
 };
 
 /** A rounded tag with a time (a rise or a set). */
-export function tagTexture(text: string, light: boolean, look: keyof typeof TAGS = "sun"): CanvasTexture {
-  const [c, ctx] = canvas(320, 104);
+export function tagTexture(text: string, light: boolean, look: keyof typeof TAGS = "sun", width = 320): CanvasTexture {
+  const [c, ctx] = canvas(width, 104);
   ctx.font = "600 52px system-ui, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   // a long text (the moon, 12 hours) gets a smaller letter instead of a cut one
   const wide = ctx.measureText(text).width;
-  if (wide > 248) ctx.font = `600 ${Math.floor((52 * 248) / wide)}px system-ui, sans-serif`;
-  const w = Math.min(304, ctx.measureText(text).width + 56);
-  const x = (320 - w) / 2;
+  const most = width - 72;
+  if (wide > most) ctx.font = `600 ${Math.floor((52 * most) / wide)}px system-ui, sans-serif`;
+  const w = Math.min(width - 16, ctx.measureText(text).width + 56);
+  const x = (width - w) / 2;
   ctx.beginPath();
   // no roundRect on old Fire-tablet WebViews: a plain box there
   if (typeof ctx.roundRect === "function") ctx.roundRect(x, 10, w, 84, 42);
@@ -377,7 +378,7 @@ export function tagTexture(text: string, light: boolean, look: keyof typeof TAGS
   ctx.strokeStyle = line;
   ctx.stroke();
   ctx.fillStyle = ink;
-  ctx.fillText(text, 160, 54);
+  ctx.fillText(text, width / 2, 54);
   return new CanvasTexture(c);
 }
 

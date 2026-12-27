@@ -175,6 +175,8 @@ test("the moon is at its real place, now and in the past, and an option hides it
   const moon = () => page.evaluate(() => window.view().viewer.moonFx.group.getObjectByName("moon")?.position.toArray() ?? null);
   await page.waitForFunction(() => window.view().viewer.moonFx.group.getObjectByName("moon"));
   const now = await moon();
+  assert.match(await page.evaluate(() => window.view().viewer.moon.label), /^[A-Z][a-z]+ [a-z]+ · \d+%$/);
+  assert.ok(await page.evaluate(() => window.view().viewer.moonFx.group.getObjectByName("moon-phase").visible));
 
   await page.locator("neonplan3d-card").getByRole("button", { name: "Time travel" }).click();
   await page.waitForFunction(() => window.view().replay);
@@ -182,6 +184,31 @@ test("the moon is at its real place, now and in the past, and an option hides it
 
   await page.evaluate(() => window.fp3dCard.setConfig({ ...window.fp3dCard._config, moon: false }));
   await page.waitForFunction(() => !window.view().viewer.moonFx.group.children.length);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("at night the moon shines through a window, not through a closed cover, and an option stops it", async () => {
+  const { page, errors } = await open("card");
+  await page.waitForFunction(() => window.view().viewer.moonFx.group.getObjectByName("moon"));
+  // a full moon in front of the first window outside, at night
+  const patch = (cover, light = true) => page.evaluate(([cover, light]) => {
+    const v = window.view().viewer;
+    const fv = v.floors[0];
+    const info = fv.geo.openings.find((o) => o.opening.type === "window" && o.exterior);
+    const north = v.building.settings.north ?? 0;
+    const azimuth = (Math.atan2(-info.toRoom[0], info.toRoom[1]) * 180 / Math.PI - north + 720) % 360;
+    fv.openings = new Map(fv.geo.openings.map((o) => [o.opening.id, { open: 0, tilt: 0, cover }]));
+    v.setSun({ azimuth: 0, elevation: -30 });
+    v.setMoon({ ...v.moon, now: { ...v.moon.now, azimuth, elevation: 35, phase: 0.5 } }, true, light);
+    const color = fv.sunMesh.geometry.getAttribute("color");
+    return { visible: fv.sunMesh.visible, blue: !!color?.count && Math.max(...color.array.filter((_, i) => i % 3 === 2)) > Math.max(...color.array.filter((_, i) => i % 3 === 0)) };
+  }, [cover, light]);
+  assert.deepEqual(await patch(0), { visible: true, blue: true });
+  assert.equal((await patch(1)).visible, false);
+  assert.equal((await patch(0, false)).visible, false);
+  await page.evaluate(() => window.fp3dCard.setConfig({ ...window.fp3dCard._config, moonlight: false }));
+  await page.waitForFunction(() => window.view().moonlight === false);
   assert.deepEqual(errors, []);
   await page.close();
 });

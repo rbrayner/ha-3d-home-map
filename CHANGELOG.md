@@ -10,6 +10,10 @@ has the changes before ours.
   [`sheer_covers`](https://github.com/rbrayner/ha-3d-home-map/blob/main/docs/card-options.md#sheer_covers).
 - A curtain and a blackout at the same place are one window: a closed blackout now stops the sun,
   also when the curtain is open.
+- At night, the moon shines through the windows, as strong as its phase. The option
+  [`moonlight: false`](https://github.com/rbrayner/ha-3d-home-map/blob/main/docs/card-options.md#moonlight)
+  stops it.
+- The map shows the name of the phase of the moon, and how much of its disc is lit.
 
 `robot_room.zip` has no change.
 
