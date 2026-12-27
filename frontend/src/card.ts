@@ -12,6 +12,7 @@ import "./components/room-panel.ts";
 import "./components/view3d.ts";
 import { languageReady, loadLanguage, translate, type I18nKey } from "./i18n.ts";
 import { controls, tokens } from "./styles.ts";
+import { cleaningOptions } from "./cleaned.ts";
 import type { HomeAssistant } from "./types.ts";
 import { cardStartView, cardTemplate, effectiveConfig, screenUpright, type CardConfig, type CardControl } from "./card-config.ts";
 import { nightActive, viewOnlyHass } from "./kiosk.ts";
@@ -357,6 +358,7 @@ export class Floorplan3dCard extends LitElement {
 
   setConfig(config: CardConfig): void {
     if (config.height !== undefined && !(config.height > 100)) throw new Error("height must be a number of pixels above 100");
+    cleaningOptions(config.cleaning);
     this.yaml = config;
     // the floor plan comes first: the template is looked up in it
     if (config.plan !== this.yamlPlan) {
@@ -537,7 +539,7 @@ export class Floorplan3dCard extends LitElement {
     const canGoBack =
       (!!this._roomId && c?.room_panel === false) || (!this.thumbs && this.canSwitch && !this._roomId && !!floorId && (b?.floors.length ?? 0) > 1);
     const shows = (x: CardControl) => c?.controls === true || (Array.isArray(c?.controls) && c.controls.includes(x));
-    const heats = (["temperature", "humidity", "co2"] as const).filter((m) => shows(m));
+    const heats = (["temperature", "humidity", "co2", "cleaning"] as const).filter((m) => shows(m) && (m !== "cleaning" || c?.cleaning));
     const walls = this._walls ?? c?.walls ?? "auto";
     const heat = this._heat ?? c?.heatmap ?? "none";
     const explode = this._explode ?? c?.explode ?? true;
@@ -596,6 +598,7 @@ export class Floorplan3dCard extends LitElement {
               .buttons=${this._config?.buttons?.map((b, i) => ({ id: `card_${i}`, ...b })) ?? null}
               .deviceActions=${this._config?.device_actions ?? null}
               .heatMode=${heat}
+              .cleaning=${this._config?.cleaning ?? null}
               .theme=${this._config?.theme ?? "neon"}
               .zoomStyle=${this._config?.zoom_style ?? null}
               .zoomLate=${this._config?.zoom_late ?? null}

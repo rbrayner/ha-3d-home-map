@@ -52,13 +52,13 @@ lint: lint-python lint-types lint-frontend lint-files lint-ha changes
 
 [group('lint')]
 lint-python:
-    {{ python }} ruff check custom_components tests scripts
-    {{ python }} ruff format --check custom_components tests scripts
+    {{ python }} ruff check custom_components robot tests scripts
+    {{ python }} ruff format --check custom_components robot tests scripts
 
 # Python 3.13 and its Home Assistant: the newer one has types that the original does not use yet.
 [group('lint')]
 lint-types:
-    uv run --no-project --python 3.13 --with mypy==2.5.0 --with homeassistant==2026.2.3 mypy custom_components/neonplan3d
+    uv run --no-project --python 3.13 --with mypy==2.5.0 --with homeassistant==2026.2.3 mypy custom_components/neonplan3d robot/custom_components/robot_room
 
 [group('lint')]
 lint-frontend:
@@ -77,6 +77,7 @@ lint-files:
 [group('lint')]
 lint-ha:
     docker run --rm --platform linux/amd64 -v {{ quote(justfile_directory()) }}:/github/workspace:ro {{ hassfest }}
+    docker run --rm --platform linux/amd64 -v {{ quote(justfile_directory() + "/robot") }}:/github/workspace:ro {{ hassfest }}
 
 # Each changed file of the original must be in docs/CHANGES_FROM_UPSTREAM.md.
 [group('lint')]

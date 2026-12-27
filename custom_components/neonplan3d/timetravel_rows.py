@@ -27,6 +27,8 @@ ATTR_KEEP: dict[str, tuple[str, ...]] = {
     "weather": ("cloud_coverage", "wind_speed", "wind_speed_unit"),
     # the room a robot reports (some integrations only have it as an attribute)
     "vacuum": ("current_room",),
+    # not a domain: a sensor that tells the rooms that a robot cleaned (docs/robot.md)
+    "robot_room": ("cleaned", "task_rooms"),
     "fan": (),
     "alarm_control_panel": (),
     "lock": (),
@@ -178,9 +180,19 @@ def columnar(rows: list[tuple[float, Value]], start: float) -> dict[str, list[An
     return {"t": times, "v": values, "tab": table}
 
 
-def entity_rows(entity_id: str, items: Iterable[Any], start: float, end: float) -> dict[str, list[Any]] | None:
-    """The compact rows of one entity between start and end (None when it has none)."""
-    domain = domain_of(entity_id)
+def is_robot_room(entity_id: str, attributes: Mapping[str, Any]) -> bool:
+    """Whether an entity is a sensor that tells the rooms that a robot cleaned."""
+    return domain_of(entity_id) == "sensor" and isinstance(attributes.get("cleaned"), Mapping)
+
+
+def entity_rows(
+    entity_id: str, items: Iterable[Any], start: float, end: float, kind: str | None = None
+) -> dict[str, list[Any]] | None:
+    """The compact rows of one entity between start and end (None when it has none).
+
+    `kind` replaces the domain as the key of ATTR_KEEP.
+    """
+    domain = kind or domain_of(entity_id)
     rows: list[tuple[float, Value]] = []
     for item in items:
         row = read_row(item)

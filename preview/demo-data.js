@@ -264,6 +264,12 @@ const DEVICES = [
   entity("binary_sensor.kuehlschrank_filter", null, "on", { friendly_name: "Kühlschrank Wasserfilter", device_class: "problem" }),
   entity("cover.pool_abdeckung", null, "open", { friendly_name: "Pool Abdeckung", current_position: 70, supported_features: 15 }),
   entity("binary_sensor.wohnzimmer_terrasse", "wohnzimmer", "on", { friendly_name: "Terrassentür", device_class: "opening" }),
+  entity("sensor.robot_room", null, "Wohnzimmer", {
+    friendly_name: "Saugi Raum",
+    // the rooms that the robot cleaned: 2, 9, 15 and 22 hours ago
+    cleaned: Object.fromEntries([["Essen", 2], ["Küche", 9], ["Flur", 15], ["Hauswirtschaft", 22]].map(([room, h]) => [room, Math.round(Date.now() / 1000) - h * 3600])),
+    task_rooms: [],
+  }),
   entity("vacuum.saugi", "wohnzimmer", "cleaning", { friendly_name: "Saugi", battery_level: 64 }),
   entity("binary_sensor.wohnzimmer_terrasse_2", "wohnzimmer", "off", { friendly_name: "Terrassentür Standflügel", device_class: "opening" }),
   entity("binary_sensor.schlafzimmer_fenster", "schlafzimmer", "on", { friendly_name: "Schlafzimmer Fenster", device_class: "window" }),

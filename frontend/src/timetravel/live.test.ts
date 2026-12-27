@@ -17,6 +17,12 @@ test("live values are reduced like the integration's rows: kept attributes round
   assert.equal(quantiseAttr("current_temperature", 21.04), 21);
 });
 
+test("the sensor of a robot keeps the rooms that it cleaned, another sensor keeps no attribute", () => {
+  const st = (attributes: Record<string, unknown>) => ({ entity_id: "sensor.robot", state: "Studio", attributes }) as unknown as HassEntity;
+  assert.deepEqual(liveValue(st({ cleaned: { Studio: 5 }, task_rooms: [], icon: "x" })).a, { cleaned: { Studio: 5 }, task_rooms: [] });
+  assert.equal(liveValue(st({ cleaned: "yes" })).a, null);
+});
+
 test("the live edge: changes since the start join the timeline in time order, a repeat is left out", () => {
   const tl = buildTimeline([
     {

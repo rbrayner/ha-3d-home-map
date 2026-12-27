@@ -124,3 +124,21 @@ test("the Christmas tree is lit when its outlet is on, and dark when it is off",
   assert.deepEqual(errors, []);
   await page.close();
 });
+
+test("the button Cleaning colors the floors, now and in the past", async () => {
+  const { page, errors } = await open("card&tt");
+  const card = page.locator("neonplan3d-card");
+  await card.getByRole("button", { name: "Cleaning", exact: true }).click();
+  await page.waitForFunction(() => window.view().viewer.roomTint?.size >= 4);
+  await card.locator(".fp3d-legend", { hasText: "Robot cleaning" }).waitFor();
+
+  await card.getByRole("button", { name: "Time travel" }).click();
+  // in the past, the sensor has the times of that moment
+  await page.waitForFunction(() => {
+    const { replay, hass, viewer } = window.view();
+    const times = Object.values(hass.states["sensor.robot_room"]?.attributes.cleaned ?? {});
+    return replay && times.length && times.every((time) => time * 1000 <= replay.t) && viewer.roomTint?.size > 0;
+  });
+  assert.deepEqual(errors, []);
+  await page.close();
+});

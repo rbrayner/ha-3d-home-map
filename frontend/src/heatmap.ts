@@ -4,10 +4,10 @@ import { roomClimateValue } from "./devices.ts";
 import type { Building } from "./model.ts";
 import type { HomeAssistant } from "./types.ts";
 
-export type HeatMode = "none" | "temperature" | "humidity" | "co2" | "values";
+export type HeatMode = "none" | "temperature" | "humidity" | "co2" | "values" | "cleaning";
 
 /** The modes that colour the floors (the "values" mode writes the numbers at the room names instead). */
-export type HeatColorMode = Exclude<HeatMode, "none" | "values">;
+export type HeatColorMode = Exclude<HeatMode, "none" | "values" | "cleaning">;
 
 type Rgb = [number, number, number];
 

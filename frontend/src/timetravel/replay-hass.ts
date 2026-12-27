@@ -47,6 +47,7 @@ const DYNAMIC: Record<string, readonly string[]> = {
   humidifier: ["humidity", "current_humidity", "mode"],
   alarm_control_panel: ["changed_by"],
   lock: ["changed_by"],
+  sensor: ["cleaned", "task_rooms", "missed_rooms"],
   // a car's tracker: home or away only, never where
   device_tracker: ["latitude", "longitude", "gps_accuracy", "altitude", "course", "speed", "vertical_accuracy", "battery_level", "ip", "host_name", "mac", "zone", "in_zones"],
   sun: ["elevation", "azimuth", "rising", "next_rising", "next_setting", "next_dawn", "next_dusk", "next_noon", "next_midnight"],

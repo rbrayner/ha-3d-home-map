@@ -1,5 +1,6 @@
 // Configuration of the dashboard card, shared by the card and its visual editor (a bundle of its own).
 
+import type { CleaningOptions } from "./cleaned.ts";
 import type { PhonePlace } from "./phone.ts";
 import type { Building, CardTemplate, StartView } from "./model.ts";
 import type { Quality, WallMode } from "./viewer/viewer3d.ts";
@@ -75,7 +76,9 @@ export interface CardConfig {
    */
   device_actions?: Record<string, DeviceActions>;
   /** Heatmap of the rooms: none | temperature | humidity | co2 | values (the numbers at the room names). */
-  heatmap?: "none" | "temperature" | "humidity" | "co2" | "values";
+  heatmap?: "none" | "temperature" | "humidity" | "co2" | "values" | "cleaning";
+  /** The rooms that a robot vacuum cleaned, for the mode "cleaning" (docs/robot.md). */
+  cleaning?: CleaningOptions;
   /**
    * The style: a style id (neon, blueprint, day, focus, synth, cozy, evening, winter, model, pastel, warm), "auto"
    * (Day while the sun is up, Neon at night) or "house" (the house's plan for day, evening and night).
@@ -174,7 +177,7 @@ export interface CardConfig {
   idle_orbit?: boolean;
 }
 
-export const CARD_CONTROLS = ["walls", "floors", "temperature", "humidity", "co2"] as const;
+export const CARD_CONTROLS = ["walls", "floors", "temperature", "humidity", "co2", "cleaning"] as const;
 export type CardControl = (typeof CARD_CONTROLS)[number];
 
 /** The template a card names, if the plan has it. */

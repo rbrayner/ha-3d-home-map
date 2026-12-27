@@ -86,6 +86,20 @@ The code is in `frontend/src/viewer/christmas-tree.ts`.
 - `frontend/src/i18n.ts`: its name. The other languages have it in `frontend/lang/`.
 - `preview/demo-data.js`, `preview/demo-history.js`: a tree in the demo house.
 
+### The rooms that a robot cleaned
+
+A new mode of the floor colors, `cleaning`, with the card option `cleaning`. The code is in
+`frontend/src/cleaned.ts`. The component `robot/custom_components/robot_room` gives the times
+for Xiaomi robots. It is our own work, and the map does not need it.
+
+- `frontend/src/heatmap.ts`, `frontend/src/card-config.ts`: the mode and the option.
+  `frontend/src/card.ts` and `frontend/src/components/view3d.ts` show the button, the colors,
+  and the legend.
+- `frontend/src/timetravel/live.ts`, `frontend/src/timetravel/replay-hass.ts`,
+  `frontend/src/timetravel/live.test.ts`, `custom_components/neonplan3d/timetravel.py`: time
+  travel keeps the times. `timetravel_rows.py` has the list of the attributes.
+- `pyproject.toml`: the tests find the second component.
+
 ## Import a new version of the original
 
 1. Clone the original at the new tag, outside this repo.

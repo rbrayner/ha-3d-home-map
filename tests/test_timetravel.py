@@ -295,6 +295,21 @@ async def test_history_answer(hass: HomeAssistant, hass_ws_client) -> None:
     assert "person.anna" not in str(asked)
 
 
+async def test_history_keeps_the_rooms_that_a_robot_cleaned(hass: HomeAssistant) -> None:
+    """A sensor has no kept attributes, but the one of a robot has the times for the floor of the map."""
+    cleaned = {"Studio": 1_000_000}
+    hass.states.async_set("sensor.robot", "Studio", {"cleaned": cleaned, "task_rooms": ["Studio"], "icon": "x"})
+    hass.states.async_set("sensor.other", "1", {"cleaned": "yes"})
+
+    def fake_states(_hass, start, end, entity_ids, with_attributes):
+        return {e: [{"s": "Studio", "a": hass.states.get(e).attributes, "lu": START}] for e in entity_ids}
+
+    with patch.object(timetravel, "_states", fake_states):
+        answer = timetravel.collect(hass, START, START + 60, ["sensor.robot", "sensor.other"], [])
+    assert answer["entities"]["sensor.robot"]["tab"] == [["Studio", {"cleaned": cleaned, "task_rooms": ["Studio"]}]]
+    assert answer["entities"]["sensor.other"]["tab"] == ["Studio"]
+
+
 async def test_history_car_trackers(hass: HomeAssistant, hass_ws_client) -> None:
     """A car's tracker comes back as home or away; a person's tracker or one of no parked car is never asked for."""
     await _setup(hass)

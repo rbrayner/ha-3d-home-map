@@ -33,6 +33,7 @@ from .timetravel_rows import (
     entity_rows,
     has_feature,
     has_time_travel,
+    is_robot_room,
     location_like,
     oldest_data,
     read_row,
@@ -133,8 +134,9 @@ def collect(
     cars = [e for e in dict.fromkeys(car_trackers or []) if domain_of(e) == "device_tracker"]
     entity_ids = [e for e in entity_ids if domain_of(e) not in _PRIVATE]
     statistic_ids = [e for e in statistic_ids if domain_of(e) not in _PRIVATE]
-    plain = [e for e in entity_ids if domain_of(e) not in ATTR_KEEP]
-    rich = [e for e in entity_ids if domain_of(e) in ATTR_KEEP]
+    robots = [e for e in entity_ids if (st := hass.states.get(e)) and is_robot_room(e, st.attributes)]
+    plain = [e for e in entity_ids if domain_of(e) not in ATTR_KEEP and e not in robots]
+    rich = [e for e in entity_ids if domain_of(e) in ATTR_KEEP] + robots
 
     stats: dict[str, Any] = {}
     if statistic_ids:
@@ -156,7 +158,8 @@ def collect(
     entities: dict[str, Any] = {}
     for ids, with_attributes in ((plain, False), (rich, True)):
         for entity_id, items in _states(hass, start_dt, end_dt, ids, with_attributes).items():
-            if (columns := entity_rows(entity_id, items, start, end)) is not None:
+            kind = "robot_room" if entity_id in robots else None
+            if (columns := entity_rows(entity_id, items, start, end, kind)) is not None:
                 entities[entity_id] = columns
 
     for entity_id, items in (_states(hass, start_dt, end_dt, cars, False) if cars else {}).items():

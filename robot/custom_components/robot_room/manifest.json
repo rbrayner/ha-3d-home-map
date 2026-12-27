@@ -1,0 +1,11 @@
+{
+  "domain": "robot_room",
+  "name": "Robot Room",
+  "after_dependencies": ["xiaomi_vacuum"],
+  "codeowners": ["@rbrayner"],
+  "documentation": "https://github.com/rbrayner/ha-3d-home-map/blob/main/docs/robot.md",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/rbrayner/ha-3d-home-map/issues",
+  "requirements": [],
+  "version": "2.0.0"
+}

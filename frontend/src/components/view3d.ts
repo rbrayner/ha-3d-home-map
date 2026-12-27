@@ -116,6 +116,7 @@ const GRID_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" s
 const GRID_OFF_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/><path d="M3 3l18 18"/></svg>';
 import { STAGE, type Theme } from "../themes.ts";
 import { allStyles, resolveStyle, setCustomStyles, styleById, styleFromText, type StyleDef } from "../looks.ts";
+import { cleanedColors, cleaningColors, cleaningEntities, cleaningHours, type CleaningOptions } from "../cleaned.ts";
 import { HEAT_SCALES, heatColor, heatGradient, roomValues, type HeatMode } from "../heatmap.ts";
 import { furnitureName } from "../furniture-names.ts";
 import { fetchImage, MAIN_PLAN, saveBuilding } from "../api.ts";
@@ -307,6 +308,7 @@ export class Fp3dView3d extends LitElement {
     pinSize: { attribute: false },
     markerNames: { attribute: false },
     heatMode: { attribute: false },
+    cleaning: { attribute: false },
     theme: { attribute: false },
     themeEvening: { attribute: false },
     themeNight: { attribute: false },
@@ -458,6 +460,7 @@ export class Fp3dView3d extends LitElement {
   /** Card option marker_names: every device with an own name shows it under its pin. */
   declare markerNames: boolean;
   declare heatMode: HeatMode;
+  declare cleaning: CleaningOptions | null;
   /** Imported furniture packs (a new list rebuilds pack furniture). */
   declare packs: unknown;
   /**
@@ -825,6 +828,7 @@ export class Fp3dView3d extends LitElement {
     this.markerMode = "important";
     this.pinSize = "normal";
     this.heatMode = "none";
+    this.cleaning = null;
     this.theme = "neon";
     this.clock = null;
     this._clockTick = 0;
@@ -1261,12 +1265,12 @@ export class Fp3dView3d extends LitElement {
     }
     if (changed.has("building") || changed.has("theme") || changed.has("floorThumbs") || changed.has("packs")) this.scheduleThumbs();
     // with symbols only in rooms, opening or closing a room changes which ones show
-    const forced = ["building", "markerMode", "heatMode", "flows", "alerts", "dimmed"].some((k) => changed.has(k)) || (this.markerMode === "room" && changed.has("roomId"));
+    const forced = ["building", "markerMode", "heatMode", "cleaning", "flows", "alerts", "dimmed"].some((k) => changed.has(k)) || (this.markerMode === "room" && changed.has("roomId"));
     // time travel: a tick moves the clock even when no replayed state changed – the trail and a camera's
     // detections follow it (one sync per tick at most, and only when they are shown)
     const ticked = this.replayTicked && !!this.replay;
     this.replayTicked = false;
-    if (forced || changed.has("hass") || ticked) this.syncDevices(forced, ticked && (this.trail || this.detecting));
+    if (forced || changed.has("hass") || ticked) this.syncDevices(forced, ticked && (this.trail || this.detecting || this.heatMode === "cleaning"));
     if (changed.has("hass") || changed.has("director")) this.direct();
     if (changed.has("autoOrbit")) v.setAutoOrbit(this.autoOrbit ? 0.06 : 0);
     if (changed.has("_thumbs") || changed.has("_narrowStage")) v.setLabelInset(this._thumbs.length ? (this.narrowThumbs ? 136 : 184) : 0);
@@ -1361,6 +1365,7 @@ export class Fp3dView3d extends LitElement {
         warnings: this.alertSrc ? alertEntities(this.alertSrc) : [],
         weatherEntityId: this.weatherEntityId,
       });
+      this.watched = [...new Set([...this.watched, ...cleaningEntities(this.cleaning)])];
       if (anyModule()) this.watched = [...new Set([...this.watched, ...moduleWatched(this.sceneHost(hass, b))])];
       // the helper that picks the style: its change alone redraws the house (#1170)
       const styleHelper = this.styleEntity || b.settings.style_entity;
@@ -1931,7 +1936,7 @@ export class Fp3dView3d extends LitElement {
       if (r.pulses.length) this.viewer?.flashDevices(r.pulses);
       this.seenT = r.t;
       // nothing on screen follows the clock: a tick costs nothing (a changed state comes with a new hass)
-      if (r.seek === this.seenSeek && !this.trail && !this.detecting && !this._holos.length) return;
+      if (r.seek === this.seenSeek && !this.trail && !this.detecting && this.heatMode !== "cleaning" && !this._holos.length) return;
       // handled in updated(), after the host has handed over the new hass of the same tick
       this.replayTicked = true;
       this.requestUpdate();
@@ -2039,7 +2044,8 @@ export class Fp3dView3d extends LitElement {
     const furniture = fresh ? furnitureEntities(hass, b.floors) : this.furnitureLinks;
     // the room sensors and the warnings always: the heatmap and the warnings can be switched on while travelling
     const warnings = alertEntities(alertSources(hass, b, this.weatherEntityId));
-    const entities = watchedEntities(hass, b, { openings, furniture, heat: true, warnings, weatherEntityId: this.weatherEntityId });
+    const watched = watchedEntities(hass, b, { openings, furniture, heat: true, warnings, weatherEntityId: this.weatherEntityId });
+    const entities = [...new Set([...watched, ...cleaningEntities(this.cleaning)])];
     // Auto Pro: the cars' own trackers (home or away only); a person's tracker is never one of them
     const cars = hasFeature("auto_pro")
       ? b.floors.flatMap((fl) =>
@@ -3048,7 +3054,9 @@ export class Fp3dView3d extends LitElement {
     const hass = this.hass;
     if (!v || !b || !hass) return;
     let tint: Map<string, [number, number, number]> | null = null;
-    if (this.heatMode !== "none" && this.heatMode !== "values") {
+    if (this.heatMode === "cleaning") {
+      if (this.cleaning) tint = cleanedColors(hass.states, b, this.cleaning, this.replay?.t ?? Date.now());
+    } else if (this.heatMode !== "none" && this.heatMode !== "values") {
       const mode = this.heatMode;
       const values = roomValues(hass, b, mode);
       // the legend's "nothing found" line depends on it: render again when that changes
@@ -6714,7 +6722,20 @@ export class Fp3dView3d extends LitElement {
     </div>`;
   }
 
+  private renderCleaningLegend(options: CleaningOptions) {
+    const css = (c: number[]) => `rgb(${c.map((x) => Math.round(x * 255)).join(",")})`;
+    const { now, fresh, middle, old } = cleaningColors(options);
+    const hours = (n: number) => `${formatNumber(this.hass, n, Number.isInteger(n) ? 0 : 1)} h`;
+    return html`<div class="fp3d-legend">
+      <b>${translate(this.hass, "heat_cleaning")}</b>
+      <span class="fp3d-legend-bar" style="background:linear-gradient(90deg,${[fresh, middle, old].map(css).join(",")})"></span>
+      <span class="fp3d-legend-range"><span>0 h</span><span>${hours(cleaningHours(options) / 2)}</span><span>${hours(cleaningHours(options))}</span></span>
+      ${options.vacuum ? html`<span><span style="color:${css(now)}">■</span> ${translate(this.hass, "cleaning_now")}</span>` : nothing}
+    </div>`;
+  }
+
   private renderLegend() {
+    if (this.heatMode === "cleaning") return this.cleaning ? this.renderCleaningLegend(this.cleaning) : nothing;
     if (this.heatMode === "none" || this.heatMode === "values") return nothing;
     const scale = HEAT_SCALES[this.heatMode];
     // temperatures are coloured in °C and shown in Home Assistant's unit

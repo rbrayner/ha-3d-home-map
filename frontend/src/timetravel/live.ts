@@ -13,6 +13,8 @@ export const ATTR_KEEP: Record<string, readonly string[]> = {
   media_player: ["media_title", "media_artist", "app_name", "source", "volume_level"],
   weather: ["cloud_coverage", "wind_speed", "wind_speed_unit"],
   vacuum: ["current_room"],
+  // not a domain: a sensor that tells the rooms that a robot cleaned (docs/robot.md)
+  robot_room: ["cleaned", "task_rooms"],
   fan: [],
   alarm_control_panel: [],
   lock: [],
@@ -43,6 +45,8 @@ export function quantiseAttr(key: string, value: unknown): unknown {
   }
 }
 
+const isObject = (v: unknown) => typeof v === "object" && v !== null && !Array.isArray(v);
+
 /** A car tracker says home or away, never where (the zone or place stays private). */
 export function carState(state: string): string {
   return state === "home" || state === "unavailable" || state === "unknown" ? state : "not_home";
@@ -52,7 +56,7 @@ export function carState(state: string): string {
 export function liveValue(st: HassEntity): Value {
   const domain = st.entity_id.slice(0, st.entity_id.indexOf("."));
   if (domain === "device_tracker") return { s: carState(st.state), a: null };
-  const keys = ATTR_KEEP[domain];
+  const keys = ATTR_KEEP[domain === "sensor" && isObject(st.attributes.cleaned) ? "robot_room" : domain];
   if (!keys?.length) return { s: st.state, a: null };
   const a: Record<string, unknown> = {};
   for (const k of keys) {
