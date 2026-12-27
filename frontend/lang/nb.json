@@ -995,7 +995,7 @@
  "tt_ev_robot_start": "Starter: {name}",
  "tt_ev_robot_done": "Ferdig: {name}",
  "card_time_travel": "«Tidsreise»-knapp",
- "card_time_travel_hint": "En knapp nederst på kortet spiller av de siste timene og dagene (Pro: tidsreise).",
+ "card_time_travel_hint": "En knapp nederst på kortet spiller av de siste timene og dagene.",
  "card_room": "Startrom",
  "card_room_none": "Ingen (etasje eller hus)",
  "card_walk": "Tillat omvisning",

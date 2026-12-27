@@ -2,8 +2,8 @@
 
 The card is `custom:neonplan3d-card`. The [manual of the original](upstream/manual.md#8-the-dashboard-card)
 explains its other options. The options on this page are only in this project, except time
-travel, which has [its own guide](time-travel.md). Write them in the YAML editor of the card:
-the visual editor does not have them.
+travel, which has [its own guide](time-travel.md). Write them in the YAML editor of the card.
+The visual editor has only the button **Cleaning**.
 
 A wrong option shows an error that names it. All names in the examples are invented.
 
@@ -32,10 +32,10 @@ energy_panel:
 | Option | Value |
 |---|---|
 | `power` | The power now, in W or kW. With `state_class: measurement`, the panel also has the curve and the peak of the day. |
-| `today`, `month` | The energy of today and of this month, in Wh, kWh, or MWh |
+| `today`, `month` | The energy of today and of this month, in Wh, kWh, MWh, GWh, MJ, or GJ. A sensor with another unit is not in the panel. |
 | `cost_today`, `cost_month` | The cost, if you have a sensor for it. It has priority over `price`. |
-| `price` | The price of 1 kWh: a number, or a sensor. The cost is the energy times the price. |
-| `currency` | The code of the currency, such as `EUR`, `USD`, or `BRL`. Default: the currency of Home Assistant. |
+| `price` | The price of 1 kWh: a number, or a sensor. The cost is the energy times the price. The unit of the sensor can be `EUR/kWh`, `ct/kWh`, or `EUR/MWh`, with each currency. |
+| `currency` | The code of the currency, such as `EUR`, `USD`, or `BRL`. Default: the currency of Home Assistant. If the unit of a cost sensor is a code, that code has priority. |
 | `forecast` | The forecast of the bill, or of the energy of the month |
 | `compare` | The difference from the last month. The panel shows its sign. |
 | `phases` | The power of each phase. The longest bar is the largest one. |
@@ -65,8 +65,8 @@ type: custom:neonplan3d-card
 moon: false
 ```
 
-`moon: false` hides it (default: `true`). The setting of the plan that hides the arc of the sun
-also hides the moon.
+`moon: false` hides it (default: `true`). If the plan hides the arc of the sun, or Home Assistant
+has no location, the sky has the simple moon of the original: the right phase, not the real place.
 
 ## `cleaning`
 
@@ -94,7 +94,7 @@ cleaning:
 | `sensor` | Necessary. The room where the robot is, with the attribute `cleaned`. |
 | `vacuum` | The robot. With it, the room of the current cleaning has its own color. |
 | `hours` | After this time, a room has no color. Default: `24`. |
-| `rooms` | A room of the map, and the names that the robot uses for it. A room with the same name in both does not need this. |
+| `rooms` | A room of the map, and the names that the robot uses for it. A room with the same name in both does not need this. Two rooms of the map with one name always have the same color. |
 | `colors` | `now`, `fresh`, `middle` (half of the time), and `old` (all of the time), as `"#rrggbb"` |
 
 `cleaning` in `controls` shows the button. To start the card with the colors, set

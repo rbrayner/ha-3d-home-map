@@ -2,6 +2,7 @@
 // player, and picture rules per entity state. Pure and without imports of the core's code, so the module of the pack
 // mastershort.pro_screens can bring the very same code (step 1 of the Pro add-ons as modules: the core keeps this as
 // the fallback for an installation without the module, with an unapproved one or one that fails).
+import { localPicture } from "./picture.ts";
 import type { HassEntity, HomeAssistant } from "./types.ts";
 
 export type Rgb = [number, number, number];
@@ -49,7 +50,7 @@ export function pictureRuleMatches(hass: HomeAssistant, rule: { entity: string; 
 
 /** The core's own "Bildschirme live" (the module brings the same). */
 export const builtInScreensLive: ScreensLive = {
-  mediaScreen: (st) => ({ color: appColor(st), picture: (st.attributes.entity_picture as string | undefined) ?? null }),
+  mediaScreen: (st) => ({ color: appColor(st), picture: localPicture(st) ?? null }),
   pictureRule: (hass, rules) => rules.find((r) => pictureRuleMatches(hass, r)) ?? null,
 };
 

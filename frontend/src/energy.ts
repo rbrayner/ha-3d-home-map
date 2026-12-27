@@ -1038,9 +1038,9 @@ export interface StatRow {
 }
 
 /** Today's statistics of the solar sensors added up: five-minute means since midnight. */
-export function solarDayFromStats(rows: Record<string, StatRow[]>, now = new Date()): SolarDay {
-  const midnight = new Date(now);
-  midnight.setHours(0, 0, 0, 0);
+export function solarDayFromStats(rows: Record<string, StatRow[]>, now = new Date(), start?: number): SolarDay {
+  const midnight = new Date(start ?? now);
+  if (start === undefined) midnight.setHours(0, 0, 0, 0);
   const slots = Math.max(1, Math.floor((now.getTime() - midnight.getTime()) / 300000) + 1);
   const curve = new Array<number>(slots).fill(0);
   let last = -1;
@@ -1067,9 +1067,9 @@ export async function fetchSolarDay(hass: HomeAssistant, ids: string[]): Promise
 }
 
 /** Today's five-minute statistics of the given sensors from the recorder (null when the recorder has none). */
-export async function fetchSolarRows(hass: HomeAssistant, ids: string[]): Promise<Record<string, StatRow[]> | null> {
-  const midnight = new Date();
-  midnight.setHours(0, 0, 0, 0);
+export async function fetchSolarRows(hass: HomeAssistant, ids: string[], start?: number): Promise<Record<string, StatRow[]> | null> {
+  const midnight = start === undefined ? new Date() : new Date(start);
+  if (start === undefined) midnight.setHours(0, 0, 0, 0);
   try {
     const rows = await hass.callWS<Record<string, StatRow[]>>({
       type: "recorder/statistics_during_period",

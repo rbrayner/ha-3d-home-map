@@ -2,6 +2,7 @@
 // up/stop/down for blinds, on/off for switches, with a slider and a way to the full details.
 
 import { css, html, LitElement, nothing } from "lit";
+import { localPicture } from "../picture.ts";
 import { type CarState, coverCall, coverTiltButtons, entityName, isUnavailable, kindOf, slatTilt } from "../devices.ts";
 import { hasFeature } from "../features.ts";
 import { translate, type I18nKey } from "../i18n.ts";
@@ -87,7 +88,7 @@ export class Fp3dQuickMenu extends LitElement {
 
   /** Snapshot of a camera, refreshed while the menu is open; a tap opens the live view. */
   private renderCamera(st: HassEntity) {
-    const picture = st.attributes.entity_picture as string | undefined;
+    const picture = localPicture(st);
     const src = picture ? (picture.startsWith("data:") ? picture : `${picture}${picture.includes("?") ? "&" : "?"}fp3d=${this._tick}`) : null;
     return html`<button class="qm-camera" title=${this.t("camera_live")} @click=${() => this.details()}>
         ${src ? html`<img src=${src} alt=${entityName(this.hass, this.entity)} />` : html`<span class="qm-note">${stateText(this.hass, st)}</span>`}
@@ -285,7 +286,7 @@ export class Fp3dQuickMenu extends LitElement {
     const off = st.state === "off" || st.state === "standby";
     const vol = typeof a.volume_level === "number" ? Math.round((a.volume_level as number) * 100) : null;
     const title = [a.media_title, a.media_artist].filter((x) => typeof x === "string" && x).join(" · ");
-    const picture = typeof a.entity_picture === "string" ? (a.entity_picture as string) : null;
+    const picture = localPicture(st) ?? null;
     return html`<div class="qm-media">
         <button class="qm-swatch qm-slot" aria-label=${this.t("previous")} ?disabled=${off} @click=${() => this.call("media_player", "media_previous_track")}>⏮</button>
         <button class="qm-power qm-media-main ${playing ? "qm-on" : ""}" aria-label=${this.t("play_pause")} style=${picture ? `background-image:url(${picture})` : ""} @click=${() => this.call("media_player", off ? "turn_on" : playing ? "media_pause" : "media_play")}>

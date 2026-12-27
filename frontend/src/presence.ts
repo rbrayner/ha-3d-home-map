@@ -1,6 +1,7 @@
 // Presence and floor summaries: which room a person is in (from a room sensor such as ESPresense or
 // Bermuda, whose state names a room or area), and the counts shown on the floor labels.
 
+import { localPicture } from "./picture.ts";
 import { areaEntities, entityAreaId, kindOf, openingState, primaryEntities, type OpeningEntities } from "./devices.ts";
 import { translate } from "./i18n.ts";
 import type { Building, Room } from "./model.ts";
@@ -113,7 +114,7 @@ export function personsInRooms(hass: HomeAssistant, building: Building): PersonM
       id: link.person,
       name,
       initials: initials(name),
-      picture: (person.attributes.entity_picture as string | undefined) ?? null,
+      picture: localPicture(person) ?? null,
       floorId: hit.floorId,
       roomId: hit.room.id,
       x: cx + Math.cos(a) * r,
@@ -237,7 +238,7 @@ export function locatedPersons(hass: HomeAssistant, building: Building, skip: Re
       id: personId,
       name,
       initials: initials(name),
-      picture: (person?.attributes.entity_picture as string | undefined) ?? null,
+      picture: localPicture(person) ?? null,
       color: personColor(personId),
       entity: main.entityId,
       tag: name.split(/\s+/)[0],

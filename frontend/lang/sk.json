@@ -995,7 +995,7 @@
  "tt_ev_robot_start": "Štart: {name}",
  "tt_ev_robot_done": "Hotovo: {name}",
  "card_time_travel": "Tlačidlo „Cesta časom“",
- "card_time_travel_hint": "Tlačidlo v spodnej časti karty prehreje posledné hodiny a dni (Pro: cesta časom).",
+ "card_time_travel_hint": "Tlačidlo v spodnej časti karty prehreje posledné hodiny a dni.",
  "card_room": "Východisková miestnosť",
  "card_room_none": "Žiadna (podlažie alebo dom)",
  "card_walk": "Povoliť prechádzku",

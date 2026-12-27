@@ -574,6 +574,9 @@ function measuredSlow(): boolean {
   }
 }
 
+/** How a time is written: 12 or 24 hours, and the time zone that the profile of the user asks for. */
+type ClockFormat = { hourCycle?: "h12" | "h23"; timeZone?: string };
+
 export class FloorplanViewer {
   private readonly host: HTMLElement;
   private readonly options: ViewerOptions;
@@ -613,6 +616,7 @@ export class FloorplanViewer {
   private sunFx = new SunFx();
   private moonFx = new MoonFx();
   private moon: MoonView | null = null;
+  private moonWanted = true;
   private moonSig = "";
   private sunPath: SunPath | null = null;
   private shadowSig = "";
@@ -621,7 +625,7 @@ export class FloorplanViewer {
   /** N, E, S, W on the compass ring, in the user's language. */
   private compassLetters: [string, string, string, string] = ["N", "E", "S", "W"];
   /** 12 or 24 hours for the sunrise and sunset times on the arc (the user's profile, #823). */
-  private hourCycle: { hourCycle?: "h12" | "h23" } = {};
+  private hourCycle: ClockFormat = {};
   /** Stripe phase per cable piece, kept when its speed changes so the stripes do not jump. */
   private flowPhase = new Map<string, { speed: number; offset: number }>();
   private readonly flowTime = { value: 0 };
@@ -1969,7 +1973,7 @@ export class FloorplanViewer {
   }
 
   /** The sun's way across the sky today (null: no place known): drawn as an arc over the house. */
-  setSunPath(path: SunPath | null, letters?: [string, string, string, string], hours?: { hourCycle?: "h12" | "h23" }): void {
+  setSunPath(path: SunPath | null, letters?: [string, string, string, string], hours?: ClockFormat): void {
     this.sunPath = path;
     if (letters) this.compassLetters = letters;
     if (hours) this.hourCycle = hours;
@@ -1977,9 +1981,10 @@ export class FloorplanViewer {
     this.invalidate();
   }
 
-  /** Where the moon is, and its way over the house (null: no place known, or not wanted). */
-  setMoon(moon: MoonView | null): void {
+  /** Where the moon is, and its way over the house (null: no place known). Not `wanted`: no moon at all. */
+  setMoon(moon: MoonView | null, wanted: boolean): void {
     this.moon = moon;
+    this.moonWanted = wanted;
     this.placeSky();
     this.placeRealSky();
     this.buildMoon();
@@ -2180,7 +2185,7 @@ export class FloorplanViewer {
     const cloud = w?.cloud ?? 0;
     const night = !sun || sun.elevation < -3;
     // by night the real sky draws the moon in its phase: no second, flat moon in 3D
-    if (!sun || !w || w.disc === false || cloud > 0.85 || (!night && sun.elevation < 1) || (night && this.moonOn()) || this.realSkyOn()) {
+    if (!sun || !w || w.disc === false || cloud > 0.85 || (!night && sun.elevation < 1) || (night && (!this.moonWanted || this.moonOn())) || this.realSkyOn()) {
       this.skyDisc.visible = false;
       return;
     }
@@ -2268,7 +2273,7 @@ export class FloorplanViewer {
     const path = this.sunPath;
     const arc = on && !!path && path.points.length > 1 && sun.elevation > -3;
     const frame = arc ? this.arcFrame() : null;
-    const arcSig = arc && frame ? `${this.theme},${sun.elevation.toFixed(1)},${sun.azimuth.toFixed(1)},${this.compassLetters.join("")},${this.hourCycle.hourCycle ?? ""},${path.points[0].t},${north},${frame.x.toFixed(2)},${frame.z.toFixed(2)},${frame.y.toFixed(2)},${frame.r.toFixed(2)},${cloud.toFixed(1)}` : "";
+    const arcSig = arc && frame ? `${this.theme},${sun.elevation.toFixed(1)},${sun.azimuth.toFixed(1)},${this.compassLetters.join("")},${this.hourCycle.hourCycle ?? ""},${this.hourCycle.timeZone ?? ""},${path.points[0].t},${north},${frame.x.toFixed(2)},${frame.z.toFixed(2)},${frame.y.toFixed(2)},${frame.r.toFixed(2)},${cloud.toFixed(1)}` : "";
     if (arcSig === this.arcSig) return;
     this.arcSig = arcSig;
     if (!arcSig || !frame || !path || !sun) return this.sunFx.hideArc();
@@ -2915,7 +2920,7 @@ export class FloorplanViewer {
     const now = new Date();
     const input = off
       ? null
-      : { sun: this.sun, north: b.settings.north ?? 0, cloud: w?.cloud ?? 0, wind: w?.wind ?? 0, mode: mode as "full" | "overlay", date: now, moon: !this.moonOn() };
+      : { sun: this.sun, north: b.settings.north ?? 0, cloud: w?.cloud ?? 0, wind: w?.wind ?? 0, mode: mode as "full" | "overlay", date: now, moon: this.moonWanted && !this.moonOn() };
     // set again only when something changed (the minute keeps the stars turning and the moon's phase current)
     const key = input ? JSON.stringify({ ...input, date: Math.floor(now.getTime() / 60_000), q: this.lowQuality }) : "off";
     if (key === this.skyKey) return;
@@ -5945,7 +5950,7 @@ export class FloorplanViewer {
         }
         if (!entry) {
           const steady = matchMedia("(prefers-reduced-motion: reduce)").matches;
-          entry = { tree: new ChristmasTree(f, this.haloTexture, () => this.invalidate(), !steady), sig, floorId: fv.floor.id };
+          entry = { tree: new ChristmasTree(f, this.haloTexture, () => this.invalidate(), !steady, () => this.resting), sig, floorId: fv.floor.id };
           entry.tree.group.position.set(f.x, base, f.z);
           entry.tree.group.rotation.y = -(f.rotation * DEG);
           this.trees.set(f.id, entry);

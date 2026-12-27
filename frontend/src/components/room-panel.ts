@@ -2,6 +2,7 @@
 // scenes and scripts). Shown next to the 3D view when a room is selected.
 
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
+import { localPicture } from "../picture.ts";
 import { areaEntities, coverCalls, coverTiltButtons, slatTilt, slatsInverted, entityName, groupByDevice, isUnavailable, kindOf, roomClimateSensors, roomClimateValue, roomPanelEntities, fromCelsius, tempUnit, type DeviceKind } from "../devices.ts";
 import { formatNumber, translate, type I18nKey } from "../i18n.ts";
 import { hasFeature, released } from "../features.ts";
@@ -568,7 +569,7 @@ export class Fp3dRoomPanel extends LitElement {
 
   /** Camera snapshot (refreshed while the panel is open); a tap opens the live view of Home Assistant. */
   private cameraTile(st: HassEntity) {
-    const picture = st.attributes.entity_picture as string | undefined;
+    const picture = localPicture(st);
     // a changing query parameter makes the browser fetch a fresh snapshot (not for inline pictures)
     const src = picture && !isUnavailable(st) ? (picture.startsWith("data:") ? picture : `${picture}${picture.includes("?") ? "&" : "?"}fp3d=${this._tick}`) : null;
     const placed = this.floor?.placements.some((p) => p.entity_id === st.entity_id);

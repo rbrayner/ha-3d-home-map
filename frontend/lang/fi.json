@@ -995,7 +995,7 @@
  "tt_ev_robot_start": "Käynnistyy: {name}",
  "tt_ev_robot_done": "Valmis: {name}",
  "card_time_travel": "”Aikamatka”-painike",
- "card_time_travel_hint": "Kortin alareunan painike toistaa viimeiset tunnit ja päivät (Pro: aikamatka).",
+ "card_time_travel_hint": "Kortin alareunan painike toistaa viimeiset tunnit ja päivät.",
  "card_room": "Aloitushuone",
  "card_room_none": "Ei mitään (kerros tai talo)",
  "card_walk": "Salli kierros",

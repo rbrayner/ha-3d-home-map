@@ -1,8 +1,9 @@
 // The energy panel: the power now, the use of today and of the month, its cost, and the forecast of the bill. Each
 // value is a sensor of the card option `energy_panel`. This is our own panel, not the paid "Energy Pro" of the original.
 
-import { readPower } from "./energy.ts";
+import { readPower, solarDayFromStats, type StatRow } from "./energy.ts";
 import { formatNumber, formatPower } from "./i18n.ts";
+import { dayStart } from "./timetravel/tz.ts";
 import type { HassEntity, HomeAssistant } from "./types.ts";
 
 const SENSORS = ["power", "today", "month", "cost_today", "cost_month", "forecast", "compare"] as const;
@@ -77,25 +78,49 @@ function readNumber(st: HassEntity | undefined): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
-const TO_KWH: Record<string, number> = { Wh: 0.001, kWh: 1, MWh: 1000 };
+/** A sensor without a unit counts as kWh. */
+const TO_KWH: Record<string, number> = { "": 1, Wh: 0.001, kWh: 1, MWh: 1000, GWh: 1e6, MJ: 1 / 3.6, GJ: 1000 / 3.6 };
+const CENTS = /^(ct|cts|c|¢|cents?|p|øre|öre|ore)$/i;
+
+/** The price of 1 kWh from a sensor: its unit can have cents, or another unit of energy ("ct/kWh", "EUR/MWh"). */
+function readPrice(st: HassEntity | undefined): number | null {
+  const value = readNumber(st);
+  const [money, energy = "kWh"] = String(st?.attributes.unit_of_measurement ?? "").split("/").map((part) => part.trim());
+  const kwh = TO_KWH[energy];
+  return value === null || !kwh ? null : (value * (CENTS.test(money) ? 0.01 : 1)) / kwh;
+}
+
+/** The midnight of Home Assistant: its sensors of "today" start there, also when the browser is in another zone. */
+export const midnight = (hass: HomeAssistant, now: number): number => dayStart(now, hass.config?.time_zone ?? null);
+
+/** The mean power (W) of each five minutes since midnight. `inWatts`: the recorder converted the values already. */
+export function dayCurve(hass: HomeAssistant, power: string, rows: readonly StatRow[], now: number, inWatts: boolean): number[] | null {
+  if (!rows.length) return null;
+  const st = hass.states[power];
+  const factor = inWatts || !st ? 1 : (readPower({ ...st, state: "1" }) ?? 1);
+  return solarDayFromStats({ [power]: rows.map((r) => ({ ...r, mean: typeof r.mean === "number" ? r.mean * factor : r.mean })) }, new Date(now), midnight(hass, now)).curve;
+}
 
 /** What the panel shows. `curve` has the mean power (W) for each five minutes of the day, or null without a history. */
 export function panelModel(hass: HomeAssistant, options: EnergyPanelOptions, curve: readonly number[] | null): PanelModel {
   const state = (id: string | undefined) => (id ? hass.states[id] : undefined);
   const unitOf = (st: HassEntity | undefined) => String(st?.attributes.unit_of_measurement ?? "");
   const currency = options.currency ?? hass.config?.currency;
-  const money = (value: number, sign = false) =>
-    isCurrency(currency) ? value.toLocaleString(hass.language, { style: "currency", currency, signDisplay: sign ? "exceptZero" : "auto" }) : null;
-  const price = typeof options.price === "number" ? options.price : readNumber(state(options.price));
+  const money = (value: number, st?: HassEntity, sign = false) => {
+    const code = isCurrency(unitOf(st)) ? unitOf(st) : currency;
+    return isCurrency(code) ? value.toLocaleString(hass.language, { style: "currency", currency: code, signDisplay: sign ? "exceptZero" : "auto" }) : null;
+  };
+  const price = typeof options.price === "number" ? options.price : readPrice(state(options.price));
 
   const rows: PanelRow[] = [];
   const use = (key: "today" | "month", costId: string | undefined) => {
     const st = state(options[key]);
     const value = readNumber(st);
-    if (value === null) return;
-    const kwh = value * (TO_KWH[unitOf(st)] ?? 1);
+    const factor = TO_KWH[unitOf(st)];
+    if (value === null || !factor) return;
+    const kwh = value * factor;
     const cost = costId ? readNumber(state(costId)) : price === null ? null : kwh * price;
-    rows.push({ key, value: `${formatNumber(hass, kwh, kwh < 100 ? 1 : 0)} kWh`, cost: cost === null ? null : money(cost) });
+    rows.push({ key, value: `${formatNumber(hass, kwh, kwh < 100 ? 1 : 0)} kWh`, cost: cost === null ? null : money(cost, state(costId)) });
   };
   use("today", options.cost_today);
   use("month", options.cost_month);
@@ -106,7 +131,7 @@ export function panelModel(hass: HomeAssistant, options: EnergyPanelOptions, cur
     const unit = unitOf(st);
     const sign = key === "compare";
     // a sensor of money has the code of its currency as its unit, or the class for it
-    const asMoney = st?.attributes.device_class === "monetary" || isCurrency(unit) ? money(value, sign) : null;
+    const asMoney = st?.attributes.device_class === "monetary" || isCurrency(unit) ? money(value, st, sign) : null;
     const plain = `${sign && value > 0 ? "+" : ""}${formatNumber(hass, value, 1)}${unit ? ` ${unit}` : ""}`;
     rows.push({ key, value: asMoney ?? plain, cost: null });
   }

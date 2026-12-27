@@ -173,3 +173,13 @@ test("session: the tablet level lets the older days of a week go", async () => {
   assert.ok(tablet.session.hass);
   tablet.session.dispose();
 });
+
+test("session: nothing can be switched while the history loads, after an error, and after a new live state", async () => {
+  const { session, hass } = start();
+  const refused = () => assert.throws(() => session.hass.callService("light", "turn_on", {}), /light\.turn_on/);
+  refused();
+  session.setLive({ ...hass });
+  refused();
+  await until(() => session.state === "ready");
+  refused();
+});

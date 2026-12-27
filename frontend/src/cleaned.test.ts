@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cleanedColors, cleaningOptions, DEFAULT_COLORS, type CleaningOptions } from "./cleaned.ts";
 import { emptyBuilding, newFloor } from "./model.ts";
+import type { Building } from "./model.ts";
 import type { HassEntity } from "./types.ts";
 
 const HOUR = 3600;
@@ -67,4 +68,24 @@ test("a wrong option gives a clear error", () => {
   assert.throws(() => options({ colors: { fresh: "green" } }), /cleaning\.colors\.fresh/);
   assert.throws(() => options({ vacuum: "light.x" }), /cleaning\.vacuum/);
   assert.throws(() => options({ rooms: { Studio: "Desk" } as never }), /cleaning\.rooms/);
+});
+
+test("names in each alphabet are different names", () => {
+  const home = { floors: [{ rooms: ["厨房", "卧室", "Кухня", "Гостиная", "🛏"].map((name, i) => ({ id: `r${i}`, name })) }] } as unknown as Building;
+  const of = (cleaned: unknown) => Object.keys(Object.fromEntries(cleanedColors(states(cleaned), home, options(), NOW * 1000)));
+  assert.deepEqual(of({ 厨房: NOW }), ["r0"]);
+  assert.deepEqual(of({ кухня: NOW }), ["r2"]);
+  assert.deepEqual(of({ "🛏": NOW }), ["r4"]);
+});
+
+test("a browser clock that is a little behind does not hide a new cleaning", () => {
+  assert.deepEqual(colors(states({ Studio: NOW + 60 })), { r0: DEFAULT_COLORS.fresh });
+});
+
+test("of two names that are the same, the newest time counts", () => {
+  assert.deepEqual(colors(states({ Studio: NOW, STUDIO: NOW - 24 * HOUR })), { r0: DEFAULT_COLORS.fresh });
+});
+
+test("an unknown option gives an error", () => {
+  assert.throws(() => options({ hour: 12 } as never), /cleaning\.hour /);
 });

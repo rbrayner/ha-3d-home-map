@@ -10,10 +10,10 @@ const state = (value: string) => ({ entity_id: "switch.tree", state: value, attr
 const drawn = (tree: ChristmasTree) => LIGHT_COLORS.map((_, i) => `#${((tree.group.children[i] as Mesh).material as MeshBasicMaterial).color.getHexString()}`);
 const bright = (tree: ChristmasTree) => drawn(tree).map((c, i) => c === LIGHT_COLORS[i]);
 
-function setup(blink = true) {
+function setup(blink = true, resting = () => false) {
   mock.timers.enable({ apis: ["setInterval"] });
   let frames = 0;
-  const tree = new ChristmasTree(SIZE, null, () => frames++, blink);
+  const tree = new ChristmasTree(SIZE, null, () => frames++, blink, resting);
   return { tree, frames: () => frames, end: () => (tree.dispose(), mock.timers.reset()) };
 }
 
@@ -76,5 +76,21 @@ test("with reduced motion the lights are on and do not blink", () => {
   const before = frames();
   mock.timers.tick(2000);
   assert.equal(frames(), before);
+  end();
+});
+
+test("while a slow tablet rests, the lights are on and ask for no frame, and then they blink again", () => {
+  let resting = false;
+  const { tree, frames, end } = setup(true, () => resting);
+  tree.setLit(true);
+  resting = true;
+  mock.timers.tick(BLINK_MS);
+  assert.deepEqual(bright(tree), [true, true, true, true]);
+  const before = frames();
+  mock.timers.tick(10 * BLINK_MS);
+  assert.equal(frames(), before);
+  resting = false;
+  mock.timers.tick(BLINK_MS);
+  assert.equal(bright(tree).filter(Boolean).length, 2);
   end();
 });

@@ -2,6 +2,16 @@
 
 The [README](../README.md#install) has the steps for a new installation.
 
+## Check the download
+
+Download `SHA256SUMS` from the same release, into the same directory. Then run:
+
+```bash
+shasum -a 256 --check --ignore-missing SHA256SUMS
+```
+
+Result: `neonplan3d.zip: OK`. With another result, delete the file and do not install it.
+
 ## Change from the original NeonPlan 3D
 
 This project uses the same name, `neonplan3d`. Only one of the two can be installed.
@@ -10,7 +20,7 @@ This project uses the same name, `neonplan3d`. Only one of the two can be instal
 2. If a store installed the original, remove it there. Do not remove the integration in
    **Devices & services**: this deletes your plan.
 3. Delete the directory `config/custom_components/neonplan3d`.
-4. Install this project: steps 1 to 4 of the README.
+4. Install this project: steps 1 and 2 of the README.
 5. Load the page again without the cache.
 
 Result: your plan, your cards, and your settings are the same as before. An old Pro key stays

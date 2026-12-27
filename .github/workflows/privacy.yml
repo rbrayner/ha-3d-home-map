@@ -31,7 +31,8 @@ jobs:
           persist-credentials: false
       # GitHub gives no secret to a pull request from a fork. The check then fails, and a
       # maintainer runs it on their computer.
-      - run: python3 ../checker/scripts/privacy_check.py --history HEAD
+      - run: python3 ../checker/scripts/privacy_check.py --history HEAD --text "$NAME"
         working-directory: repo
         env:
+          NAME: ${{ github.head_ref || github.ref_name }}
           PRIVACY_WORDS: ${{ secrets.PRIVACY_WORDS }} # zizmor: ignore[secrets-outside-env]

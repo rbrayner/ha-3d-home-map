@@ -21,12 +21,13 @@ class PrivacyCheckTest(unittest.TestCase):
         self.write("ok.txt", "light.example")
         self.commit("first")
 
-    def git(self, *args):
+    def git(self, *args, env=None):
         subprocess.run(
             ["git", "-c", "user.name=x", "-c", "user.email=x@example.com", "-c", "core.hooksPath=/dev/null", *args],
             cwd=self.root,
             check=True,
             capture_output=True,
+            env={**os.environ, **(env or {})},
         )
 
     def write(self, name, text):
@@ -115,6 +116,32 @@ class PrivacyCheckTest(unittest.TestCase):
                 self.write(name, "x")
                 self.assertEqual(self.check(), 1)
                 (self.root / name).unlink()
+
+    def test_a_word_in_the_name_or_the_message_of_a_tag_fails(self):
+        self.assertEqual(self.check("--text", "refs/heads/purplecastle"), 1)
+        self.git("tag", "-a", "v1", "-m", "the purplecastle")
+        self.assertEqual(self.check("--text", "refs/tags/v1"), 1)
+        self.git("tag", "-a", "v2", "-m", "a release")
+        self.assertEqual(self.check("--text", "v2", "--text", "main"), 0)
+
+    def test_a_picture_that_nobody_approved_fails(self):
+        for start in (b"\x89PNG\r\n", b"\xff\xd8\xff\xe0", b"RIFF1234WEBP"):
+            (self.root / "new.bin").write_bytes(start + b"x")
+            self.assertEqual(self.check(), 1, start)
+
+    def test_the_dates_of_the_owner_must_be_in_utc(self):
+        owner = "1+rbrayner@users.noreply.github.com"
+        for email, zone, result in ((owner, "+0900", 1), (owner, "+0000", 0), ("x@example.com", "+0900", 0)):
+            date = f"1700000000 {zone}"
+            self.git(
+                *("-c", f"user.email={email}", "commit", "-q", "--allow-empty", "-m", "x", "--date", date),
+                env={"GIT_COMMITTER_DATE": date},
+            )
+            self.assertEqual(self.check("--history", "-1 HEAD"), result, (email, zone))
+
+    def test_a_merge_on_github_passes(self):
+        self.write("ok.txt", "noreply@github.com")
+        self.assertEqual(self.check(), 0)
 
 
 if __name__ == "__main__":

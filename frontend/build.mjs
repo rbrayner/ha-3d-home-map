@@ -4,9 +4,11 @@ import { build, context } from "esbuild";
 import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync } from "node:fs";
 import { resolve as resolvePath } from "node:path";
+import { writeLicenses } from "./licenses.mjs";
 
 const out = "../custom_components/neonplan3d/frontend";
 const watch = process.argv.includes("--watch");
+writeLicenses(`${out}/THIRD_PARTY_LICENSES.txt`);
 
 const common = {
   bundle: true,

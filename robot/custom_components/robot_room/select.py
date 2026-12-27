@@ -21,7 +21,7 @@ import voluptuous as vol
 LOGGER = logging.getLogger(__name__)
 SCAN_INTERVAL = timedelta(minutes=5)
 CONF_VACUUM = "vacuum_entity"
-# (siid, piid) of the model d109gl: user-define-sweep-cfg and order-clean.
+# (siid, piid) of the tested model (docs/robot.md): user-define-sweep-cfg and order-clean.
 CLEANINGS, SCHEDULES = (2, 42), (2, 19)
 # The names that Home Assistant uses for the days in a condition.
 DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]

@@ -35,8 +35,13 @@ Use only the demo house, or invented data such as `light.example`. Never make
 1. Read the full diff, each line, and each new file. Open each image.
 2. Run `just privacy`. It must pass.
 3. Read the commit message, the branch name, and the pull request text too.
-4. Add files by name. Never use `git add .` or `git add -A`.
-5. If you are not sure that something is public, it is private. Ask the owner.
+4. Commit in UTC, with `TZ=UTC` before the command: the time zone of a commit tells where its
+   author is. `just privacy` refuses another one.
+5. A new or changed picture: open it, look at each part, then add its sha256 to
+   `scripts/approved-images.txt`. Take it only from the demo house, in a browser with the time
+   zone `Europe/Berlin`. Never add a picture of a real home.
+6. Add files by name. Never use `git add .` or `git add -A`.
+7. If you are not sure that something is public, it is private. Ask the owner.
 
 - `just privacy` needs a private word list. If the list is missing, stop.
   Never skip, weaken, or remove the check, and never print the list.

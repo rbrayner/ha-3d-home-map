@@ -995,7 +995,7 @@
  "tt_ev_robot_start": "Indul: {name}",
  "tt_ev_robot_done": "Kész: {name}",
  "card_time_travel": "„Időutazás” gomb",
- "card_time_travel_hint": "A kártya alján egy gomb visszajátssza az elmúlt órákat és napokat (Pro: időutazás).",
+ "card_time_travel_hint": "A kártya alján egy gomb visszajátssza az elmúlt órákat és napokat.",
  "card_room": "Kezdő helyiség",
  "card_room_none": "Nincs (szint vagy ház)",
  "card_walk": "Séta engedélyezése",

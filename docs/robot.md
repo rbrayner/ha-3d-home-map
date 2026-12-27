@@ -81,7 +81,7 @@ The sensor:
 | Option | Value |
 |---|---|
 | `map_entity` | Necessary. The map: an `image` entity of `xiaomi_vacuum`. |
-| `vacuum_entity` | The robot. With it, a room counts only while the robot cleans. |
+| `vacuum_entity` | The robot. `cleaned` needs it: a room counts only while the robot cleans. |
 | `labels` | Another text for the name of a room |
 | `status_entity` | An entity with a text that the window of the robot shows in place of its state. Needs `vacuum_entity`. |
 
@@ -90,7 +90,7 @@ Its attributes:
 | Attribute | Value |
 |---|---|
 | `task_rooms` | The rooms of the current cleaning. Empty: the whole home, or no task. |
-| `missed_rooms` | After a task: its rooms that the robot did not enter. Good for an alert. |
+| `missed_rooms` | After a task: its rooms that the robot did not enter. Good for an alert. If you stop a task, the rooms that remain are here too. |
 | `cleaned` | Each room, with the time of its last cleaning in seconds since 1970 |
 
 There is also a list with the custom cleanings and the schedules of the Mi Home app. To select

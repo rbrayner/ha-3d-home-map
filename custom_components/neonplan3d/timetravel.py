@@ -134,7 +134,13 @@ def collect(
     cars = [e for e in dict.fromkeys(car_trackers or []) if domain_of(e) == "device_tracker"]
     entity_ids = [e for e in entity_ids if domain_of(e) not in _PRIVATE]
     statistic_ids = [e for e in statistic_ids if domain_of(e) not in _PRIVATE]
-    robots = [e for e in entity_ids if (st := hass.states.get(e)) and is_robot_room(e, st.attributes)]
+    # a sensor that is not available has no attributes now, so its past tells whether it is the one of a robot
+    robots = [
+        e
+        for e in entity_ids
+        if (st := hass.states.get(e))
+        and (is_robot_room(e, st.attributes) or (domain_of(e) == "sensor" and st.state == "unavailable"))
+    ]
     plain = [e for e in entity_ids if domain_of(e) not in ATTR_KEEP and e not in robots]
     rich = [e for e in entity_ids if domain_of(e) in ATTR_KEEP] + robots
 
@@ -158,7 +164,10 @@ def collect(
     entities: dict[str, Any] = {}
     for ids, with_attributes in ((plain, False), (rich, True)):
         for entity_id, items in _states(hass, start_dt, end_dt, ids, with_attributes).items():
-            kind = "robot_room" if entity_id in robots else None
+            robot = entity_id in robots and any(
+                (row := read_row(item)) and is_robot_room(entity_id, row[2] or {}) for item in items
+            )
+            kind = "robot_room" if robot else None
             if (columns := entity_rows(entity_id, items, start, end, kind)) is not None:
                 entities[entity_id] = columns
 

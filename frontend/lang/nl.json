@@ -995,7 +995,7 @@
  "tt_ev_robot_start": "Start: {name}",
  "tt_ev_robot_done": "Klaar: {name}",
  "card_time_travel": "Knop Tijdreis",
- "card_time_travel_hint": "Een knop onderaan de kaart speelt de laatste uren en dagen af (Pro: tijdreis).",
+ "card_time_travel_hint": "Een knop onderaan de kaart speelt de laatste uren en dagen af.",
  "card_room": "Startruimte",
  "card_room_none": "Geen (verdieping of huis)",
  "card_walk": "Rondgang toestaan",

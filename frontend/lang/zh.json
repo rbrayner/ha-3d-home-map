@@ -995,7 +995,7 @@
  "tt_ev_robot_start": "{name} 启动",
  "tt_ev_robot_done": "{name} 已完成",
  "card_time_travel": "“时光回溯”按钮",
- "card_time_travel_hint": "卡片底部的按钮可回放最近几小时和几天（Pro：时光回溯）。",
+ "card_time_travel_hint": "卡片底部的按钮可回放最近几小时和几天。",
  "card_room": "起始房间",
  "card_room_none": "无（楼层或整栋房屋）",
  "card_walk": "允许漫游",

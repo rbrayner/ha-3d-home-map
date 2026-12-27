@@ -39,7 +39,7 @@ from .select import read
 
 LOGGER = logging.getLogger(__name__)
 CONF_MAP_ENTITY = "map_entity"
-# (siid, piid) of the model d109gl: current-cleaning-config.
+# (siid, piid) of the tested model (docs/robot.md): current-cleaning-config.
 TASK = (2, 40)
 CONF_LABELS = "labels"
 CONF_VACUUM = "vacuum_entity"
@@ -190,6 +190,7 @@ class RobotRoom(RestoreEntity, SensorEntity):
         self._cleaned = Cleaned()
         self._room = None
         self._task = []
+        self._updating = self._changed = False
         self._show()
 
     @property
@@ -229,6 +230,19 @@ class RobotRoom(RestoreEntity, SensorEntity):
         await self._update()
 
     async def _update(self):
+        """One update at a time: a late answer must not replace a newer one."""
+        self._changed = True
+        if self._updating:
+            return
+        self._updating = True
+        try:
+            while self._changed:
+                self._changed = False
+                await self._read()
+        finally:
+            self._updating = False
+
+    async def _read(self):
         task = await self._task_rooms()
         try:
             name = await self._room_name()
@@ -242,7 +256,9 @@ class RobotRoom(RestoreEntity, SensorEntity):
             if name is not None:
                 name = self._room = self._attr_native_value = self._label(name)
             self._visits.update(task, name)
-            self._task = task or []
+            # without an answer the task is the last one: an empty task means the whole home
+            if task is not None:
+                self._task = task
             self._count()
         self._show()
         self.async_write_ha_state()
@@ -257,7 +273,7 @@ class RobotRoom(RestoreEntity, SensorEntity):
         return getattr(entry, "runtime_data", None)
 
     async def _task_rooms(self):
-        """None without an answer. The attribute is then empty, as without a task."""
+        """None without an answer: the last task then stays."""
         data = self._data()
         if data is None:
             return None

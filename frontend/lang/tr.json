@@ -1295,7 +1295,7 @@
  "tt_ev_robot_start": "Başladı: {name}",
  "tt_ev_robot_done": "Bitti: {name}",
  "card_time_travel": "Zaman yolculuğu düğmesi",
- "card_time_travel_hint": "Kartın altındaki düğme son saatleri ve günleri oynatır (Pro: zaman yolculuğu).",
+ "card_time_travel_hint": "Kartın altındaki düğme son saatleri ve günleri oynatır.",
  "card_room": "Başlangıç odası",
  "card_room_none": "Yok (kat veya ev)",
  "card_walk": "Gezintiye izin ver",

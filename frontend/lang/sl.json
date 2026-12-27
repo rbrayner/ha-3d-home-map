@@ -995,7 +995,7 @@
  "tt_ev_robot_start": "Začetek: {name}",
  "tt_ev_robot_done": "Končano: {name}",
  "card_time_travel": "Gumb »Potovanje skozi čas«",
- "card_time_travel_hint": "Gumb na dnu kartice predvaja zadnje ure in dneve (Pro: potovanje skozi čas).",
+ "card_time_travel_hint": "Gumb na dnu kartice predvaja zadnje ure in dneve.",
  "card_room": "Začetni prostor",
  "card_room_none": "Noben (nadstropje ali hiša)",
  "card_walk": "Dovoli sprehod",

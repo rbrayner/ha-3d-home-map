@@ -36,6 +36,12 @@ ci: privacy lint build network test security
 build:
     cd frontend && npm run build
 
+# Make the zips of a release and their sha256 in dist/, and look for private data in them.
+[group('build')]
+package: build network
+    python3 scripts/package.py
+    just privacy dist/neonplan3d.zip dist/robot_room.zip
+
 # Refuse private data in the files and in each commit that is not on GitHub.
 [group('privacy')]
 privacy *zips:

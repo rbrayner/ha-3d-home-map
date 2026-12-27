@@ -15,6 +15,8 @@ project. If you like the map, support the original author.
 
 ## Other projects
 
+The built files have the full license of each package in `frontend/THIRD_PARTY_LICENSES.txt`.
+
 | Project | Use | License |
 |---|---|---|
 | [ha-xiaomi-vacuum](https://github.com/roquerodrigo/ha-xiaomi-vacuum) by roquerodrigo | The connection to the Xiaomi robot. You install it from its own repo. | MIT |

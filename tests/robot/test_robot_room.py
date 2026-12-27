@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
 from typing import Any
 
@@ -247,3 +248,45 @@ async def test_the_cleanings_and_the_schedules_of_the_app(hass: HomeAssistant, r
     assert (await update()).state == "unavailable", "another format"
     robot.properties[2, 19] = good
     assert (await update()).state == "Daily", "it recovers"
+
+
+async def test_a_lost_answer_does_not_make_the_task_the_whole_home(
+    hass: HomeAssistant, robot: Robot, freezer: Any
+) -> None:
+    robot.connect()
+    robot.cleaning()
+    robot.properties[2, 40] = {"rooms": [ATTIC]}
+    await add_sensor(hass)
+    await robot.go("studio")
+    freezer.tick(90)
+    robot.properties[2, 40] = None
+    await robot.go("studio")
+    assert attribute(hass, "task_rooms") == ["Attic"]
+    assert attribute(hass, "cleaned") == {}, "the robot is only on its way"
+
+
+async def test_a_late_answer_does_not_start_the_task_again(hass: HomeAssistant, robot: Robot) -> None:
+    robot.connect()
+    robot.cleaning()
+    await add_sensor(hass)
+    await robot.go("studio")
+    client = robot.entry.runtime_data.client._client
+    read, wait = client.get_properties, asyncio.Event()
+
+    async def slow(wanted: Any) -> Any:
+        client.get_properties = read
+        old = await read(wanted)
+        await wait.wait()
+        return old
+
+    robot.properties[2, 40] = {"rooms": [ATTIC, STUDIO]}
+    client.get_properties = slow
+    robot.maps._last_raw = {"robot": None}
+    hass.states.async_set(MAP, "one", {})
+    await asyncio.sleep(0)
+    robot.properties[2, 40] = NO_TASK
+    hass.states.async_set(MAP, "two", {})
+    await asyncio.sleep(0)
+    wait.set()
+    await hass.async_block_till_done()
+    assert attribute(hass, "task_rooms") == [], "the last map wins"

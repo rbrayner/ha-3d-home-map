@@ -10,7 +10,7 @@ import { appliancePower, eventRoles, historyRequest, type Role } from "./classif
 import { findEvents, IMPORTANT, MINOR, type TTEvent } from "./events.ts";
 import { LiveLog } from "./live.ts";
 import { crossedEvent, eventNear, eventsIn, parseMoment, Playback, SPEEDS, tickMs, WEEK_SPEEDS } from "./playback.ts";
-import { Replay } from "./replay-hass.ts";
+import { readOnlyHass, Replay } from "./replay-hass.ts";
 import { robotRun } from "./robot.ts";
 import { lampSwitches, roomEntities, roomOf, type RoomEntities } from "./rooms.ts";
 import { isNight, nightBands } from "./sun.ts";
@@ -48,7 +48,8 @@ function pref(key: string, value?: string): string | null {
 }
 
 export class Session implements TimeTravelSession {
-  hass: HomeAssistant | null = null;
+  /** Read-only from the start: also while the history loads, and after an error. */
+  hass: HomeAssistant;
   readonly replay: ReplayInfo;
   state: SessionState = "loading";
   /** Error code of the failed load ("not_unlocked", "no_recorder", "unknown_command" …). */
@@ -123,6 +124,7 @@ export class Session implements TimeTravelSession {
   constructor(opts: StartOptions) {
     this.opts = opts;
     this.live = opts.live;
+    this.hass = readOnlyHass(opts.live, opts.live.states);
     this.startStates = opts.live.states;
     this.quality = opts.quality;
     this.low = opts.spec.low;
@@ -439,7 +441,7 @@ export class Session implements TimeTravelSession {
     }
     // the host is rendering already: the new replayed object is read there, no extra round (a live state
     // change keeps the replayed object; only a registry, config or language change makes a new one)
-    if (this.replayer && pb) this.hass = this.replayer.hassAt(hass, pb.t);
+    this.hass = this.replayer && pb ? this.replayer.hassAt(hass, pb.t) : readOnlyHass(hass, hass.states);
     if (moved) this.notify();
   }
 

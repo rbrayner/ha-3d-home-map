@@ -2,8 +2,8 @@
 // page of the dashboard, and never calls a service.
 
 import { css, html, LitElement, nothing, type PropertyValues } from "lit";
-import { panelModel, type EnergyPanelOptions, type PanelRow } from "../energy-panel.ts";
-import { fetchSolarRows, solarCurvePath, solarDayFromStats, type StatRow } from "../energy.ts";
+import { dayCurve, midnight, panelModel, type EnergyPanelOptions, type PanelRow } from "../energy-panel.ts";
+import { fetchSolarRows, solarCurvePath, type StatRow } from "../energy.ts";
 import { translate, type I18nKey } from "../i18n.ts";
 import { tokens } from "../styles.ts";
 import type { ReplayInfo } from "../timetravel/types.ts";
@@ -19,7 +19,7 @@ export class Fp3dEnergyPanel extends LitElement {
     replay: { attribute: false },
     folded: { type: Boolean },
     _rows: { state: true },
-    _toggled: { state: true },
+    _open: { state: true },
   };
 
   declare hass: HomeAssistant;
@@ -29,7 +29,8 @@ export class Fp3dEnergyPanel extends LitElement {
   /** Starts with only the power now, for a small screen. */
   declare folded: boolean;
   private declare _rows: Record<string, StatRow[]> | null;
-  private declare _toggled: boolean;
+  /** What the person chose, or null: `folded` decides. */
+  private declare _open: boolean | null;
   private timer: ReturnType<typeof setInterval> | undefined;
 
   constructor() {
@@ -37,7 +38,7 @@ export class Fp3dEnergyPanel extends LitElement {
     this.replay = null;
     this.folded = false;
     this._rows = null;
-    this._toggled = false;
+    this._open = null;
   }
 
   connectedCallback(): void {
@@ -56,6 +57,8 @@ export class Fp3dEnergyPanel extends LitElement {
   protected updated(changed: PropertyValues): void {
     const before = changed.get("options") as EnergyPanelOptions | undefined;
     if (changed.has("options") && before?.power !== this.options.power) void this.load();
+    // back from the past: the curve has a gap since the start of time travel
+    else if (changed.get("replay") && !this.replay) void this.load();
   }
 
   private readonly onVisible = () => void this.load();
@@ -63,16 +66,16 @@ export class Fp3dEnergyPanel extends LitElement {
   private async load(): Promise<void> {
     if (document.hidden || this.replay) return;
     const { power } = this.options;
-    const rows = await fetchSolarRows(this.hass, [power]);
+    const rows = await fetchSolarRows(this.hass, [power], midnight(this.hass, Date.now()));
     if (power === this.options.power) this._rows = rows;
   }
 
   /** The mean power (W) of each five minutes since midnight. */
   private curve(): number[] | null {
-    const at = this.replay ? new Date(this.replay.t) : new Date();
+    const now = this.replay?.t ?? Date.now();
     const { power } = this.options;
-    const rows = this.replay ? this.replay.stats([power], new Date(at).setHours(0, 0, 0, 0), at.getTime() + 1) : this._rows;
-    return rows?.[power]?.length ? solarDayFromStats({ [power]: rows[power] }, at).curve : null;
+    const rows = this.replay ? this.replay.stats([power], midnight(this.hass, now), now + 1) : this._rows;
+    return dayCurve(this.hass, power, rows?.[power] ?? [], now, !this.replay);
   }
 
   private open(): void {
@@ -84,9 +87,9 @@ export class Fp3dEnergyPanel extends LitElement {
     const curve = this.curve();
     const model = panelModel(this.hass, this.options, curve);
     if (model.power === null && !model.rows.length) return nothing;
-    const folded = this.folded !== this._toggled;
+    const folded = !(this._open ?? !this.folded);
     return html`<section aria-label=${t("epanel_title")}>
-      <button class="head" aria-expanded=${!folded} @click=${() => (this._toggled = !this._toggled)}>
+      <button class="head" aria-expanded=${!folded} @click=${() => (this._open = folded)}>
         <span class="title">⚡ ${folded ? nothing : t("epanel_title")}</span>
         <b>${model.power ?? "–"}</b>
         <span aria-hidden="true">${folded ? "▾" : "▴"}</span>

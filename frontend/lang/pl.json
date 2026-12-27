@@ -995,7 +995,7 @@
  "tt_ev_robot_start": "Start: {name}",
  "tt_ev_robot_done": "Gotowe: {name}",
  "card_time_travel": "Przycisk „Podróż w czasie”",
- "card_time_travel_hint": "Przycisk na dole karty odtwarza ostatnie godziny i dni (Pro: podróż w czasie).",
+ "card_time_travel_hint": "Przycisk na dole karty odtwarza ostatnie godziny i dni.",
  "card_room": "Pomieszczenie startowe",
  "card_room_none": "Brak (piętro lub dom)",
  "card_walk": "Zezwól na spacer",

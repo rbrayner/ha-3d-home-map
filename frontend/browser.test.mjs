@@ -185,3 +185,39 @@ test("the moon is at its real place, now and in the past, and an option hides it
   assert.deepEqual(errors, []);
   await page.close();
 });
+
+test("without its history, time travel switches nothing, and opens no window of the present", async () => {
+  const { page, errors } = await open("card&tt");
+  await page.evaluate(() => {
+    const card = window.fp3dCard;
+    const real = card.hass.callWS;
+    card.setConfig({ ...card._config, device_actions: { "light.wohnzimmer_decke": { tap: { action: "more_info" } } } });
+    card.hass = { ...card.hass, callWS: (msg) => (msg.type.includes("timetravel") ? Promise.reject({ code: "no_recorder", message: "x" }) : real(msg)) };
+    window.infos = 0;
+    window.addEventListener("hass-more-info", () => window.infos++);
+  });
+  await page.locator("neonplan3d-card").getByRole("button", { name: "Time travel" }).click();
+  await page.waitForFunction(() => window.view().replay);
+  const refused = await page.evaluate(() => {
+    try {
+      window.view().hass.callService("light", "turn_on", {});
+    } catch (err) {
+      return err.name;
+    }
+  });
+  assert.equal(refused, "ReplayReadOnly");
+
+  const gangs = await page.evaluate(async () => {
+    const view = window.view();
+    const wall = view.building.floors.flatMap((f) => f.furniture).find((f) => f.type === "wall_switch");
+    view._gangMenu = { furnitureId: wall.id, x: 10, y: 10 };
+    await view.updateComplete;
+    view.onDeviceTap("light.wohnzimmer_decke", 10, 10);
+    return [...view.shadowRoot.querySelectorAll(".fp3d-gang-menu button")].map((b) => b.disabled);
+  });
+  assert.deepEqual(gangs, [true, true]);
+  assert.equal(await page.evaluate(() => window.infos), 0);
+  assert.deepEqual(await page.evaluate(() => window.calls), []);
+  assert.deepEqual(errors, []);
+  await page.close();
+});

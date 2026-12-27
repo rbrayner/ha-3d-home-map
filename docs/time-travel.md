@@ -1,7 +1,8 @@
 # Time travel
 
 Time travel replays the past on the map: lights, outlets, doors, locks, blinds, temperatures,
-the robot vacuum, and the energy panel. It only shows. A tap in the past switches nothing.
+the robot vacuum, and the energy panel. It only shows. A tap in the past switches nothing, also
+while the history loads or when it fails.
 
 ![The map one hour ago](images/past.jpg)
 
@@ -40,6 +41,17 @@ recorder:
 
 An entity that you exclude from the recorder has
 no past.
+
+## The time zone
+
+The map has no option for this. It uses the time zone of your profile in Home Assistant, as each
+other page does:
+
+1. Select your name in the sidebar, then find **Time zone**.
+2. Select the time zone of the server (your home), or of this device.
+
+Use the server for a wall tablet with another clock, or when you travel. The energy panel always
+starts its day at the midnight of the server, because its sensors do that too.
 
 ## What it does not show
 

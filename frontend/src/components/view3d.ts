@@ -1,6 +1,7 @@
 // Lit wrapper around the lazily loaded 3D viewer.
 
 import { css, html, LitElement, nothing, svg, type PropertyValues } from "lit";
+import { localPicture } from "../picture.ts";
 import { linesField } from "./lines-field.ts";
 import { carState, type CarState, heatSensorOn, roomClimateValue,
   appColor,
@@ -173,6 +174,7 @@ import type { HistorySpec, ReplayInfo } from "../timetravel/types.ts";
 import { moonPass, moonPosition, type MoonPass } from "../moon-path.ts";
 import { sunPath, type SunPath } from "../sun-path.ts";
 import type { MoonView } from "../viewer/moon-fx.ts";
+import { zoneOf } from "../timetravel/tz.ts";
 import { hourCycle } from "../units.ts";
 import "./flyin.ts";
 
@@ -1726,7 +1728,7 @@ export class Fp3dView3d extends LitElement {
           w: null,
           dayIds: [],
           battery: null,
-          media: { id, title, artist: typeof a.media_artist === "string" ? a.media_artist : typeof a.media_album_name === "string" ? a.media_album_name : "", picture: typeof a.entity_picture === "string" ? a.entity_picture : null, volume: Math.round(vol * 100), playing },
+          media: { id, title, artist: typeof a.media_artist === "string" ? a.media_artist : typeof a.media_album_name === "string" ? a.media_album_name : "", picture: localPicture(st) ?? null, volume: Math.round(vol * 100), playing },
         };
         anchors.push(anchor);
         cards.push(card);
@@ -1891,8 +1893,8 @@ export class Fp3dView3d extends LitElement {
     v.setSun(this.sunFx !== false && elevation !== null && typeof sun?.azimuth === "number" ? { elevation, azimuth: sun.azimuth } : null);
     // the compass ring's letters: the first letter of each direction in the user's language
     const letter = (k: I18nKey) => translate(hass, k).charAt(0).toUpperCase();
-    v.setSunPath(this.sunFx === false ? null : this.sunPathToday(hass), [letter("compass_n"), letter("compass_e"), letter("compass_s"), letter("compass_w")], hourCycle(hass));
-    v.setMoon(this.moon && this.sunFx !== false ? this.moonNow(hass) : null);
+    v.setSunPath(this.sunFx === false ? null : this.sunPathToday(hass), [letter("compass_n"), letter("compass_e"), letter("compass_s"), letter("compass_w")], { ...hourCycle(hass), timeZone: zoneOf(hass) ?? undefined });
+    v.setMoon(this.moon && this.sunFx !== false ? this.moonNow(hass) : null, this.moon);
     // the style follows the sun, the clock and the helper entity (setStyle ignores a style it already shows)
     v.setStyle(this.effectiveStyle());
     // the weather outside: clouds darken the sky, rain, snow and fog fall over the plot
@@ -3727,9 +3729,9 @@ export class Fp3dView3d extends LitElement {
           const st = id ? hass.states[id] : undefined;
           const w = g.power && g.power !== "none" ? readPower(hass.states[g.power]) : null;
           const label = `${socket ? "🔌" : "▭"} ${i + 1} · ${id ? entityName(hass, id) : "–"}`;
-          return html`<button class="fp3d-chip ${st && isActive(st) ? "fp3d-gang-on" : ""}" ?disabled=${!id || (st ? isUnavailable(st) : true)}
+          return html`<button class="fp3d-chip ${st && isActive(st) ? "fp3d-gang-on" : ""}" ?disabled=${this.ro || !id || (st ? isUnavailable(st) : true)}
             @click=${() => {
-              if (!id) return;
+              if (!id || this.ro) return;
               if (this.confirmSet.has(id) && !confirm(translate(hass, "confirm_switch", { name: entityName(hass, id) }))) return;
               void toggleEntity(hass, id);
             }}>${label}${st ? html` <small>${stateText(hass, st)}${w !== null ? ` · ${formatPower(hass, Math.max(0, w))}` : ""}</small>` : nothing}</button>`;
@@ -3873,7 +3875,7 @@ export class Fp3dView3d extends LitElement {
       const ids = new Set(b.floors.flatMap((f) => f.placements.map((p) => p.entity_id)).filter((id) => kindOf(id) === "camera"));
       for (const id of ids) {
         const st = hass.states[id];
-        const picture = st?.attributes.entity_picture as string | undefined;
+        const picture = localPicture(st);
         if (!picture || isUnavailable(st)) continue;
         out.push({ id, url: picture.startsWith("data:") ? picture : `${picture}${picture.includes("?") ? "&" : "?"}fp3d=${this.cameraTick}` });
       }
@@ -3901,7 +3903,7 @@ export class Fp3dView3d extends LitElement {
     if (/^https?:\/\//.test(image)) return image;
     if (image.startsWith("camera:")) {
       const st = this.hass.states[image.slice(7)];
-      const picture = st?.attributes.entity_picture as string | undefined;
+      const picture = localPicture(st);
       if (!picture || isUnavailable(st)) return null;
       this.cameraScreens++;
       return picture.startsWith("data:") ? picture : `${picture}${picture.includes("?") ? "&" : "?"}fp3d=${this.cameraTick}`;
@@ -6190,7 +6192,7 @@ export class Fp3dView3d extends LitElement {
     this.watchCameras(true);
     const srcOf = (id: string) => {
       const st = hass.states[id];
-      const picture = st?.attributes.entity_picture as string | undefined;
+      const picture = localPicture(st);
       return picture && st && !isUnavailable(st) ? (picture.startsWith("data:") ? picture : `${picture}${picture.includes("?") ? "&" : "?"}fp3d=${this.cameraTick}`) : null;
     };
     const name = (id: string) => {
@@ -6288,7 +6290,7 @@ export class Fp3dView3d extends LitElement {
       this.popSeen.add(key);
       if (this.popSeen.size > 200) this.popSeen = new Set([...this.popSeen].slice(-50));
       const cam = hass.states[camera];
-      const picture = cam?.attributes.entity_picture as string | undefined;
+      const picture = localPicture(cam);
       const src = picture && !isUnavailable(cam) ? (picture.startsWith("data:") ? picture : `${picture}${picture.includes("?") ? "&" : "?"}fp3d=${Date.now()}`) : null;
       this._camPop = { entity: camera, text: `${translate(hass, `detect_${detectionKind(hass, id)}` as I18nKey)} · ${entityName(hass, camera)}`, until: now + 20_000, src };
       clearTimeout(this.camPopTimer);
@@ -6336,7 +6338,7 @@ export class Fp3dView3d extends LitElement {
     const t = this._through;
     if (!t || !this.hass) return nothing;
     const st = this.hass.states[t.entity];
-    const picture = st?.attributes.entity_picture as string | undefined;
+    const picture = localPicture(st);
     const src = picture && !isUnavailable(st) ? (picture.startsWith("data:") ? picture : `${picture}${picture.includes("?") ? "&" : "?"}fp3d=${this.cameraTick}`) : null;
     // the live stream when it is switched on (D589), the still until the player is there or when it fails
     const stream = this.building?.settings.director?.live ? this.liveFor(t.entity) : null;
@@ -6464,6 +6466,8 @@ export class Fp3dView3d extends LitElement {
     if (own.action === "none") return true;
     const switches = switchesSomething(own);
     if (switches && this.ro) return false;
+    // the window of Home Assistant has the present, and it can switch: the past has its own
+    if (this.replay && own.action === "more_info") return false;
     if (switches && this.confirmSet.has(entityId) && !confirm(translate(this.hass, "confirm_switch", { name: entityName(this.hass, entityId) }))) return true;
     runButton(this.hass, this, own);
     return true;

@@ -995,7 +995,7 @@
  "tt_ev_robot_start": "Pornește: {name}",
  "tt_ev_robot_done": "Gata: {name}",
  "card_time_travel": "Butonul „Călătorie în timp”",
- "card_time_travel_hint": "Un buton în partea de jos a cardului redă ultimele ore și zile (Pro: călătorie în timp).",
+ "card_time_travel_hint": "Un buton în partea de jos a cardului redă ultimele ore și zile.",
  "card_room": "Camera de start",
  "card_room_none": "Niciuna (etaj sau casă)",
  "card_walk": "Permite turul",

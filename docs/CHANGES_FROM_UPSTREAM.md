@@ -113,13 +113,24 @@ The panel uses the function of the original that draws the curve of the day.
 
 The original draws a moon in the right phase, at an invented place. Our map calculates its real
 direction and height, and draws its way over the house, with its rise and set. The card option
-`moon: false` gives the original back. The code is in `frontend/src/moon-path.ts` and
+`moon: false` hides each moon. The code is in `frontend/src/moon-path.ts` and
 `frontend/src/viewer/moon-fx.ts`.
 
 - `frontend/src/viewer/sky.ts`: its own moon only without ours. The drawing of the phase is a
   function that both use.
 - `frontend/src/viewer/sun-fx.ts`: its strand and its tags are for the moon too. A long time in
   a tag gets a smaller letter.
+
+### Corrections in the original code
+
+- `frontend/src/timetravel/entry.ts`, `frontend/src/timetravel/entry.test.ts`: time travel is
+  read-only from its first moment. Before, the map had the present while the history loaded or
+  after an error, and the menu of a wall switch with two buttons really switched.
+- `frontend/src/screens-live.ts`, `frontend/src/presence.ts`,
+  `frontend/src/components/quick-menu.ts`, `frontend/src/components/room-panel.ts`: a cover, a
+  camera, and a person get their picture only from Home Assistant (`frontend/src/picture.ts`).
+- `frontend/src/energy.ts`: the day of a curve can start at the midnight of another time zone.
+- `frontend/build.mjs`: writes the licenses of the packages that are in the built files.
 
 ## Import a new version of the original
 

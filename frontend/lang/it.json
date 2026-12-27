@@ -995,7 +995,7 @@
  "tt_ev_robot_start": "Avvio: {name}",
  "tt_ev_robot_done": "Finito: {name}",
  "card_time_travel": "Pulsante «Viaggio nel tempo»",
- "card_time_travel_hint": "Un pulsante in basso nella scheda riproduce le ultime ore e gli ultimi giorni (Pro: viaggio nel tempo).",
+ "card_time_travel_hint": "Un pulsante in basso nella scheda riproduce le ultime ore e gli ultimi giorni.",
  "card_room": "Stanza iniziale",
  "card_room_none": "Nessuna (piano o casa)",
  "card_walk": "Consenti il giro",

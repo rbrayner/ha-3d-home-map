@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
 """Refuse private data and secrets in this public repo (CLAUDE.md).
 
-Usage: privacy_check.py [--history <git range>] [<zip> ...]
+Usage: privacy_check.py [--history <git range>] [--text <name>] [<zip> ...]
 
 It reads each file that git tracks or that is new, and each zip. With --history, it
-also reads each file version and each message of those commits. It prints only a place
-and a reason, never the text that it found.
+also reads each file version and each message of those commits. --text is for the name of
+a branch or a tag. It prints only a place and a reason, never the text that it found.
+
+No program can say what is in a picture. So a person opens each new picture, and then adds
+its sha256 to APPROVED_IMAGES. Another picture fails.
 
 The private words are in the variable PRIVACY_WORDS or in the file WORDS_FILE, one on
 each line. Without them the check fails: a check that knows nothing must not pass.
 """
 
 import argparse
+import hashlib
 import io
 import os
 from pathlib import Path
@@ -22,6 +26,13 @@ import zipfile
 
 WORDS_FILE = Path.home() / ".config/ha-3d-home-map/private-words.txt"
 MIN_WORDS = 10
+APPROVED_IMAGES = Path(__file__).with_name("approved-images.txt")
+IMAGE = re.compile(
+    rb"\x89PNG|\xff\xd8\xff|GIF8|RIFF....WEBP|BM.{4}\0\0\0\0|\0\0\x01\0|II\*\0|MM\0\*|....ftyp|%PDF", re.DOTALL
+)
+# The time zone of a commit tells where its author is. The owner commits in UTC.
+OWNER = b"+rbrayner@users.noreply.github.com"
+COMMIT_DATES = re.compile(rb"^(?:author|committer) .* \d+ ([+-]\d{4})$", re.MULTILINE)
 PATTERNS = {
     "a private key": rb"-----BEGIN [A-Z ]*PRIVATE KEY-----",
     "an age key": rb"AGE-SECRET-KEY-1[0-9A-Z]{20}",
@@ -34,9 +45,11 @@ PATTERNS = {
     rb"[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.(?:com|org|net|br|de|io|me|dev)\b",
     "coordinates": rb"(?i)\b(?:latitude|longitude)\b[\"']?\s*[:=]\s*-?\d{1,3}\.\d{3,}",
 }
-# The signature of Dependabot, and the examples in the tests of the original: the center of Berlin, and usual addresses.
+# The signature of Dependabot, the committer of a merge on GitHub, and the examples in the tests of the
+# original: the center of Berlin, and usual addresses.
 PUBLIC_EXAMPLES = {
     b"support@github.com",
+    b"noreply@github.com",
     b"latitude: 52.5003",
     b"longitude: 13.4002",
     b"longitude: 13.405",
@@ -59,8 +72,15 @@ def private_words() -> list[bytes]:
     return [w.strip().lower().encode() for w in text.splitlines() if w.strip() and not w.startswith("#")]
 
 
+def is_approved(image: bytes) -> bool:
+    approved = {line.split()[0] for line in APPROVED_IMAGES.read_text().splitlines() if line.strip()}
+    return hashlib.sha256(image).hexdigest() in approved
+
+
 def problems(name: str, data: bytes, words: list[bytes]) -> list[str]:
     found = []
+    if IMAGE.match(data) and not is_approved(data):
+        found.append("a picture that nobody approved: open it, then add its sha256 to scripts/approved-images.txt")
     if PRIVATE_FILES.search(name):
         found.append("a private kind of file")
     # bytes.lower() changes only ASCII, so compare the text form for accents.
@@ -93,9 +113,13 @@ def tree_files():
             yield f"{name} (staged)", git("show", f":{name}")
 
 
-def history(commits: str):
+def history(commits: str, wrong_zone: list[str]):
     for commit in git("rev-list", *commits.split()).decode().split():
-        yield f"the message of {commit[:12]}", git("show", "-s", "--format=%an%n%ae%n%cn%n%ce%n%B", commit)
+        # the raw form: the author, the committer, their dates, and the message
+        raw = git("cat-file", "commit", commit)
+        yield f"the message of {commit[:12]}", raw
+        if OWNER in raw and set(COMMIT_DATES.findall(raw.split(b"\n\n")[0])) != {b"+0000"}:
+            wrong_zone.append(commit[:12])
         changed = (
             git("diff-tree", "--root", "-r", "-m", "--no-commit-id", "--diff-filter=d", "-z", commit)
             .decode()
@@ -107,9 +131,19 @@ def history(commits: str):
                 yield f"{name} ({commit[:12]})", git("cat-file", "blob", blob)
 
 
+def tag_messages(names: list[str]):
+    """The message of each annotated tag in `names`."""
+    for name in names:
+        ref = name if name.startswith("refs/") else f"refs/tags/{name}"
+        kind = subprocess.run(["git", "cat-file", "-t", ref], capture_output=True, check=False)
+        if kind.stdout.strip() == b"tag":
+            yield "the message of a tag", git("cat-file", "tag", ref)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--history", action="append", default=[])
+    parser.add_argument("--text", action="append", default=[])
     parser.add_argument("zips", nargs="*", type=Path)
     args = parser.parse_args()
 
@@ -118,9 +152,12 @@ def main() -> int:
         print("privacy: the private word list is missing or too short. Stop: do not publish.", file=sys.stderr)
         return 1
 
+    wrong_zone: list[str] = []
     sources = [
         tree_files(),
-        *(history(h) for h in args.history),
+        *(history(h, wrong_zone) for h in args.history),
+        (("a branch or a tag", text.encode()) for text in args.text),
+        tag_messages(args.text),
         *(zip_files(z.name, z.read_bytes()) for z in args.zips),
     ]
     bad, count = 0, 0
@@ -133,6 +170,9 @@ def main() -> int:
                     "a file whose name has a private word" if any(w in name.lower().encode() for w in words) else name
                 )
                 print(f"privacy: {shown}: {reason}", file=sys.stderr)
+    for commit in wrong_zone:
+        bad += 1
+        print(f"privacy: {commit}: its dates are not in UTC. Set TZ=UTC before you make it.", file=sys.stderr)
     print(f"privacy: {count} items, {bad} problems")
     return 1 if bad else 0
 

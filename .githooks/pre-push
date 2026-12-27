@@ -2,7 +2,7 @@
 # Check each commit that this push publishes. Never skip it (CLAUDE.md).
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-while read -r _ sha _ _; do
+while read -r name sha remote _; do
   [[ "$sha" =~ ^0+$ ]] && continue   # a delete publishes nothing
-  python3 scripts/privacy_check.py --history "$sha --not --remotes" </dev/null
+  python3 scripts/privacy_check.py --history "$sha --not --remotes" --text "$name" --text "$remote" </dev/null
 done

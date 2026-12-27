@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { energyPanelEntities, energyPanelOptions, panelModel, type EnergyPanelOptions } from "./energy-panel.ts";
+import { dayCurve, energyPanelEntities, energyPanelOptions, panelModel, type EnergyPanelOptions } from "./energy-panel.ts";
 import type { HassEntity, HomeAssistant } from "./types.ts";
 
 function home(values: Record<string, [string, string?]>, extra: Record<string, unknown> = {}): HomeAssistant {
@@ -91,4 +91,36 @@ test("time travel gets each sensor of the panel", () => {
   const options = energyPanelOptions({ power: "sensor.power", today: "sensor.today", price: "sensor.price", phases: ["sensor.a"], navigate: "/energy", currency: "EUR" });
   assert.deepEqual(energyPanelEntities(options), ["sensor.power", "sensor.today", "sensor.price", "sensor.a"]);
   assert.deepEqual(energyPanelEntities(null), []);
+});
+
+test("the price sensor can be in cents, or for another unit of energy", () => {
+  const cost = (state: string, unit?: string) => {
+    const hass = home({ "sensor.power": ["1", "W"], "sensor.today": ["10", "kWh"], "sensor.price": [state, unit] });
+    return panelModel(hass, energyPanelOptions({ power: "sensor.power", today: "sensor.today", price: "sensor.price", currency: "EUR" })!, null).rows[0].cost;
+  };
+  for (const [state, unit] of [["0.32", "EUR/kWh"], ["32", "ct/kWh"], ["320", "EUR/MWh"], ["0.00032", "€/Wh"], ["0.32", "EUR"], ["0.32", ""]] as const) assert.equal(cost(state, unit), "€3.20", unit);
+  assert.equal(cost("5", "EUR/m³"), null, "a price for another thing is not a price of energy");
+});
+
+test("an energy sensor in another unit is converted, and an unknown unit is not in the panel", () => {
+  const value = (state: string, unit: string) => panelModel(home({ "sensor.power": ["1", "W"], "sensor.today": [state, unit] }), energyPanelOptions({ power: "sensor.power", today: "sensor.today" })!, null).rows[0]?.value;
+  assert.equal(value("36", "MJ"), "10 kWh");
+  assert.equal(value("5", "m³"), undefined);
+});
+
+test("a sensor that names its currency has priority over the option", () => {
+  assert.equal(row({ forecast: "sensor.bill", currency: "USD" }, "forecast")!.value, "€80.00");
+});
+
+test("the day starts at the midnight of Home Assistant, and the curve is in watts", () => {
+  // 01:00 in Tokyo is 16:00 UTC of the day before
+  const hass = home({ "sensor.power": ["3.4", "kW"] }, { config: { time_zone: "Asia/Tokyo" } });
+  const now = Date.UTC(2026, 5, 1, 16);
+  const midnight = Date.UTC(2026, 5, 1, 15);
+  const rows = [{ start: midnight - 300000, mean: 9 }, { start: midnight, mean: 3.4 }, { start: midnight + 300000, mean: 1 }];
+  const curve = dayCurve(hass, "sensor.power", rows, now, false)!;
+  assert.deepEqual(curve.slice(0, 2), [3400, 1000]);
+  assert.equal(curve.length, 10);
+  assert.equal(dayCurve(hass, "sensor.power", [{ start: midnight, mean: 3400 }], now, true)![0], 3400, "the recorder answers in watts");
+  assert.equal(dayCurve(hass, "sensor.power", [], now, true), null);
 });

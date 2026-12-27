@@ -89,13 +89,18 @@ export class ChristmasTree {
   private readonly redraw: () => void;
   private readonly blink: boolean;
   private timer: ReturnType<typeof setInterval> | undefined;
+  private readonly resting: () => boolean;
   private lit = false;
+  private steady: boolean;
   private step = 0;
 
-  /** `redraw` asks for a frame. Without `blink` (reduced motion), a lit tree is steady. */
-  constructor(size: { w: number; d: number; h: number }, halo: Texture | null, redraw: () => void, blink: boolean) {
+  /** `redraw` asks for a frame. Without `blink` (reduced motion), a lit tree is steady,
+   * and also while the view is `resting`: a slow tablet that nobody touches draws nothing. */
+  constructor(size: { w: number; d: number; h: number }, halo: Texture | null, redraw: () => void, blink: boolean, resting: () => boolean = () => false) {
     this.redraw = redraw;
     this.blink = blink;
+    this.resting = resting;
+    this.steady = !blink;
     const lights = treeLights(size.w, size.d, size.h);
     const r = Math.min(size.w, size.d, size.h / 2) * 0.034;
     const materials = LIGHT_COLORS.map(() => new MeshBasicMaterial({ color: BULB_OFF }));
@@ -130,13 +135,16 @@ export class ChristmasTree {
   }
 
   private next(): void {
+    const rests = this.resting();
+    if (rests && this.steady) return;
+    this.steady = rests;
     this.step++;
     this.paint();
   }
 
   private paint(): void {
     this.sets.forEach(({ bulb, halo }, i) => {
-      const on = this.lit && (!this.blink || (i + this.step) % 2 === 0);
+      const on = this.lit && (this.steady || (i + this.step) % 2 === 0);
       bulb.color.set(on ? LIGHT_COLORS[i] : BULB_OFF);
       if (halo) halo.visible = on;
     });
