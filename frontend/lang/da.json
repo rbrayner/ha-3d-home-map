@@ -2508,6 +2508,7 @@
  "label_scale_hint": "Mindre, hvor mange små rum ligger side om side; større til en vægtablet, der ses på afstand.",
  "hh_calendars_hint": "Dagens aftaler fra de valgte kalendere står på kortet, heldagsaftaler først, derefter efter klokkeslæt; overståede forsvinder, og en, der starter inden for en time, lyser ravgult (Husholdning Pro).",
  "furn_neon_sign": "Neonskilt",
+ "furn_christmas_tree": "Juletræ",
  "sign_text": "Tekst",
  "sign_color": "Rørenes farve",
  "sign_entity": "Vis værdien af (valgfrit)",

@@ -2508,6 +2508,7 @@
  "label_scale_hint": "Menší, když vedle sebe leží mnoho malých místností; větší pro nástěnný tablet sledovaný z dálky.",
  "hh_calendars_hint": "Dnešní události zvolených kalendářů jsou na kartě, celodenní nejdřív, pak podle času; skončené zmizí, co začíná do hodiny, svítí jantarově (Domácnost Pro).",
  "furn_neon_sign": "Neonový nápis",
+ "furn_christmas_tree": "Vánoční stromek",
  "sign_text": "Text",
  "sign_color": "Barva trubic",
  "sign_entity": "Zobrazit hodnotu z (volitelné)",

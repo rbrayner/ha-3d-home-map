@@ -73,6 +73,19 @@ unlocks it there. Here it is always on. No other add-on is unlocked.
 - `frontend/src/components/time-bar.ts`: no link to the beta program.
 - `frontend/src/watched.test.ts`: one more test, for locks.
 
+### The Christmas tree
+
+A furniture type of our own, `christmas_tree`. Its lights blink while its outlet or light is on.
+The code is in `frontend/src/viewer/christmas-tree.ts`.
+
+- `frontend/src/model.ts`, `frontend/src/library-index.ts`, `frontend/src/voice/targets.ts`,
+  `frontend/src/components/furniture2d.ts`: the type, its size, its place in the library, its
+  words for voice, and its symbol in the plan.
+- `frontend/src/viewer/furniture.ts`, `frontend/src/viewer/furniture.test.ts`: its branches.
+- `frontend/src/viewer/viewer3d.ts`: its lights follow the plan and the entity.
+- `frontend/src/i18n.ts`: its name. The other languages have it in `frontend/lang/`.
+- `preview/demo-data.js`, `preview/demo-history.js`: a tree in the demo house.
+
 ## Import a new version of the original
 
 1. Clone the original at the new tag, outside this repo.

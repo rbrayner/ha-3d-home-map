@@ -2508,6 +2508,7 @@
  "label_scale_hint": "许多小房间并排时调小；远处观看的墙面平板调大。",
  "hh_calendars_hint": "所选日历的今日日程显示在卡片上，全天日程在前，其余按时间排序；已结束的会消失，一小时内开始的会发出琥珀色光（家务 Pro）。",
  "furn_neon_sign": "霓虹灯牌",
+ "furn_christmas_tree": "圣诞树",
  "sign_text": "文字",
  "sign_color": "灯管颜色",
  "sign_entity": "显示此实体的数值（可选）",

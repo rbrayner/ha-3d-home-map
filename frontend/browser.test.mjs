@@ -9,8 +9,6 @@ import { chromium } from "playwright-core";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".woff2": "font/woff2" };
-const WIDTH = 1280;
-const HEIGHT = 800;
 
 let server, browser, origin;
 
@@ -26,7 +24,7 @@ before(async () => {
   });
   await new Promise((done) => server.listen(0, "127.0.0.1", done));
   origin = `http://127.0.0.1:${server.address().port}`;
-  browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+  browser = await chromium.launch({ channel: "chrome", args: process.env.CI ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] : [] });
 });
 
 after(async () => {
@@ -34,9 +32,10 @@ after(async () => {
   server?.close();
 });
 
-/** Opens the demo. `outside` gets each request to another host, and `errors` each error of the page. */
+/** Opens the demo, small and without camera movements: the browser of CI draws with the processor.
+ * `outside` gets each request to another host, and `errors` each error of the page. */
 async function open(query) {
-  const page = await browser.newPage({ viewport: { width: WIDTH, height: HEIGHT } });
+  const page = await browser.newPage({ viewport: { width: 800, height: 600 }, reducedMotion: "reduce" });
   const outside = [];
   const errors = [];
   page.on("pageerror", (err) => errors.push(String(err)));
@@ -109,5 +108,19 @@ test("an outlet, a temperature, and the robot have a past of their own", async (
     return ["switch.", "sensor.", "climate.", "vacuum.", "light."].filter((kind) => !spec.some((id) => id.startsWith(kind)));
   });
   assert.deepEqual(ids, []);
+  await page.close();
+});
+
+test("the Christmas tree is lit when its outlet is on, and dark when it is off", async () => {
+  const { page, errors } = await open("");
+  const lit = () => page.evaluate(() => [...window.view().viewer.trees.values()].map(({ tree }) => tree.lit));
+  assert.deepEqual(await lit(), [true]);
+  await page.evaluate(() => {
+    const view = window.view();
+    view.hass = { ...view.hass, states: { ...view.hass.states, "switch.christmas_tree": { ...view.hass.states["switch.christmas_tree"], state: "off" } } };
+  });
+  // the view waits for its opening camera movement before it shows a new state
+  await page.waitForFunction(() => [...window.view().viewer.trees.values()].every(({ tree }) => !tree.lit));
+  assert.deepEqual(errors, []);
   await page.close();
 });

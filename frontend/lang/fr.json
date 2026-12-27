@@ -2508,6 +2508,7 @@
  "label_scale_hint": "Plus petit quand beaucoup de petites pièces sont côte à côte ; plus grand pour une tablette murale vue de loin.",
  "hh_calendars_hint": "Les rendez-vous du jour des calendriers choisis s'affichent sur la carte, ceux de la journée entière d'abord, puis par heure ; ceux qui sont passés disparaissent, celui qui commence dans l'heure brille en ambre (Ménage Pro).",
  "furn_neon_sign": "Enseigne néon",
+ "furn_christmas_tree": "Sapin de Noël",
  "sign_text": "Texte",
  "sign_color": "Couleur des tubes",
  "sign_entity": "Afficher la valeur de (facultatif)",

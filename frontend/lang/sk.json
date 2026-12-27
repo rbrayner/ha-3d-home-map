@@ -2508,6 +2508,7 @@
  "label_scale_hint": "Menšie, keď vedľa seba leží veľa malých miestností; väčšie pre nástenný tablet sledovaný z diaľky.",
  "hh_calendars_hint": "Dnešné udalosti zvolených kalendárov sú na karte, celodenné najprv, potom podľa času; skončené zmiznú, čo začína do hodiny, svieti jantárovo (Domácnosť Pro).",
  "furn_neon_sign": "Neónový nápis",
+ "furn_christmas_tree": "Vianočný stromček",
  "sign_text": "Text",
  "sign_color": "Farba trubíc",
  "sign_entity": "Entita, ktorej hodnotu zobraziť (voliteľné)",

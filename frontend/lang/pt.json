@@ -2508,6 +2508,7 @@
  "label_scale_hint": "Mais pequeno onde muitas divisões pequenas ficam lado a lado; maior para um tablet de parede visto de longe.",
  "hh_calendars_hint": "Os compromissos de hoje dos calendários escolhidos ficam no cartão, primeiro os de dia inteiro, depois por hora; os terminados desaparecem, e o que começa dentro de uma hora brilha em âmbar (Casa Pro).",
  "furn_neon_sign": "Letreiro de néon",
+ "furn_christmas_tree": "Árvore de Natal",
  "sign_text": "Texto",
  "sign_color": "Cor dos tubos",
  "sign_entity": "Mostrar o valor de (opcional)",

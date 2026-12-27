@@ -34,8 +34,15 @@ PATTERNS = {
     rb"[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.(?:com|org|net|br|de|io|me|dev)\b",
     "coordinates": rb"(?i)\b(?:latitude|longitude)\b[\"']?\s*[:=]\s*-?\d{1,3}\.\d{3,}",
 }
-# Examples in the tests of the original: the center of Berlin, and usual example addresses.
-PUBLIC_EXAMPLES = {b"latitude: 52.5003", b"longitude: 13.4002", b"longitude: 13.405", b"10.0.0.2", b"192.168.1.5"}
+# The signature of Dependabot, and the examples in the tests of the original: the center of Berlin, and usual addresses.
+PUBLIC_EXAMPLES = {
+    b"support@github.com",
+    b"latitude: 52.5003",
+    b"longitude: 13.4002",
+    b"longitude: 13.405",
+    b"10.0.0.2",
+    b"192.168.1.5",
+}
 PRIVATE_FILES = re.compile(
     r"(^|/)(\.env[^/]*|secrets\.ya?ml|[^/]*\.enc\.ya?ml|[^/]*\.tfstate[^/]*|id_(rsa|ed25519)[^/]*|private-words[^/]*|\.storage/.*)$"
 )

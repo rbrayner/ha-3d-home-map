@@ -735,3 +735,18 @@ test("a mesh part is a free shape in its own box: closed, turned outwards also m
   assert.equal(draw("pack:t.mesh:lined").lines, 6);
   for (const id of ["bad", "junk", "none"]) assert.equal(draw(`pack:t.mesh:${id}`).tris, 0, id);
 });
+
+test("a Christmas tree fills its size, and its faces look outwards", () => {
+  const buf = new GeoBuffer();
+  const tree = { id: "t", type: "christmas_tree", x: 3, z: 2, w: 0.8, d: 0.8, h: 2, rotation: 0 } as Furniture;
+  pushFurniture(buf, new LineBuffer(), new GeoBuffer(), tree);
+  const ys = buf.p.filter((_, i) => i % 3 === 1);
+  assert.ok(Math.min(...ys) >= 0 && Math.max(...ys) > 1.8 && Math.max(...ys) <= 2);
+  // the volume that the faces enclose is positive when they look outwards
+  let volume = 0;
+  for (let i = 0; i < buf.p.length; i += 9) {
+    const [ax, ay, az, bx, by, bz, cx, cy, cz] = buf.p.slice(i, i + 9).map((v, k) => v - [3, 0, 2][k % 3]);
+    volume += (ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx)) / 6;
+  }
+  assert.ok(volume > 0.1 && volume < 0.6, `${volume}`);
+});

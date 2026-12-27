@@ -53,6 +53,7 @@ function buildEvents() {
   add("cover.kueche", start, "closed", { current_position: 0 });
   add("cover.garagentor", start, "closed", { current_position: 0 });
   add("vacuum.saugi", start, "docked");
+  add("switch.christmas_tree", start, "off");
   add("device_tracker.zweitwagen", start, "home");
   add("lock.van", start, "locked");
   add("alarm_control_panel.haus", start, "disarmed");
@@ -71,6 +72,8 @@ function buildEvents() {
     const weekday = new Date(day).getDay();
     // the last two days: someone left in a hurry – the hall light stays on and the kitchen window open until noon
     const hurry = back <= 1;
+    // the Christmas tree is lit in the evening
+    span("switch.christmas_tree", at(day, 17), at(day, 23));
     // morning: bedside lamp, bathroom, warm kitchen light from 20 to 60 %, coffee, radio
     light("light.nachttisch", at(day, 6.3, 3, r), at(day, 6.6, 3, r), { brightness: 51, color_mode: "color_temp", color_temp_kelvin: 2700 });
     span("binary_sensor.bett_links", at(day, 6.35, 3, r), at(day, 23.25, 8, r), "off", "on");

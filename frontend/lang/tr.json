@@ -2508,6 +2508,7 @@
  "label_scale_hint": "Çok sayıda küçük oda yan yanaysa daha küçük; uzaktan bakılan bir duvar tableti için daha büyük.",
  "hh_calendars_hint": "Seçilen takvimlerin bugünkü etkinlikleri kartta durur: önce tüm gün sürenler, sonra saate göre; bitenler kaybolur, bir saat içinde başlayan kehribar rengiyle parlar (Ev İşleri Pro).",
  "furn_neon_sign": "Neon tabela",
+ "furn_christmas_tree": "Yılbaşı ağacı",
  "sign_text": "Metin",
  "sign_color": "Tüplerin rengi",
  "sign_entity": "Şunun değerini göster (isteğe bağlı)",

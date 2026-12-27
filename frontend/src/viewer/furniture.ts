@@ -13,6 +13,7 @@ import { binColors, binShape, householdCountry, mailboxShape, type BinShape, typ
 import type { Floor } from "../model.ts";
 import { ALWAYS, DEG, EDGE_TOP, GeoBuffer, LineBuffer, pushLoft, pushLyingCyl, pushMesh, pushPrism, pushSlab, shade } from "./geo.ts";
 import { hexColor, naturalPalette, palette } from "./palette.ts";
+import { treeShape, treeTiers } from "./christmas-tree.ts";
 import { finishTargetOf, finishTargets } from "../finishes.ts";
 
 const BASE = palette({
@@ -1186,6 +1187,20 @@ function plant(b: Builder, w: number, d: number, h: number): void {
   }
 }
 
+/** The branches and the trunk; the lights are the viewer's (christmas-tree.ts). */
+const EDGE_TREE = shade(0x2aff8a, 0.45);
+const TREE_MESH = treeShape();
+function christmasTree(b: Builder, w: number, d: number, h: number): void {
+  b.cyl(0, 0, Math.min(w, d) * 0.06, 0, h * 0.15, 0x3d2412, 0x3d2412, 8);
+  b.mesh(TREE_MESH, -w / 2, w, 0, h, -d / 2, d, 0x0f5226, 0x17703a);
+  // a line round the lower edge of each layer: without them the layers look like one cone
+  const sides = 14;
+  for (const { y0, r0 } of treeTiers(h)) {
+    const at = (k: number): Vec2 => [(Math.cos((k / sides) * 2 * Math.PI) * r0 * w) / 2, (Math.sin((k / sides) * 2 * Math.PI) * r0 * d) / 2];
+    for (let k = 0; k < sides; k++) b.seg(at(k)[0], y0, at(k)[1], at(k + 1)[0], y0, at(k + 1)[1], EDGE_TREE);
+  }
+}
+
 function rug(b: Builder, w: number, d: number): void {
   b.box(-w / 2, w / 2, 0, 0.012, -d / 2, d / 2, C.fabric, C.fabricTop);
   const i = Math.min(0.12, Math.min(w, d) * 0.08);
@@ -1750,7 +1765,7 @@ function builtInScreen(f: Furniture, w: number, d: number, h: number, floor?: Fl
 
 /** Round things cast a round shadow: a round table, a plant, a pack item whose largest part is an upright cylinder (#719). */
 export function roundFootprint(f: Pick<Furniture, "type">): boolean {
-  if (f.type === "table_round" || f.type === "plant") return true;
+  if (f.type === "table_round" || f.type === "plant" || f.type === "christmas_tree") return true;
   const item = packItem(f.type);
   if (!item?.parts.length) return false;
   const big = item.parts.reduce((m, p) => (p.w * p.d > m.w * m.d ? p : m), item.parts[0]);
@@ -1964,6 +1979,9 @@ function buildModel(buf: GeoBuffer, lines: LineBuffer, shadow: GeoBuffer, f: Fur
       break;
     case "tv_board":
       tvBoard(b, w, d, h);
+      break;
+    case "christmas_tree":
+      christmasTree(b, w, d, h);
       break;
     case "plant":
       plant(b, w, d, h);

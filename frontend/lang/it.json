@@ -2508,6 +2508,7 @@
  "label_scale_hint": "Più piccoli dove molte stanze piccole stanno una accanto all'altra; più grandi per un tablet a parete visto da lontano.",
  "hh_calendars_hint": "Gli impegni di oggi dei calendari scelti compaiono sulla scheda, prima quelli di tutto il giorno, poi per orario; quelli finiti spariscono, quello che inizia entro un'ora si illumina d'ambra (Casa Pro).",
  "furn_neon_sign": "Insegna al neon",
+ "furn_christmas_tree": "Albero di Natale",
  "sign_text": "Testo",
  "sign_color": "Colore dei tubi",
  "sign_entity": "Mostra il valore di (facoltativo)",

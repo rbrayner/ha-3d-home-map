@@ -2508,6 +2508,7 @@
  "label_scale_hint": "Mindre der mange små rom ligger side om side; større for et veggnettbrett som ses på avstand.",
  "hh_calendars_hint": "Dagens avtaler fra de valgte kalenderne står på kortet, heldagsavtaler først, deretter etter klokkeslett; ferdige faller bort, og en som starter innen en time, lyser ravgult (Husholdning Pro).",
  "furn_neon_sign": "Neonskilt",
+ "furn_christmas_tree": "Juletre",
  "sign_text": "Tekst",
  "sign_color": "Farge på rørene",
  "sign_entity": "Vis verdien av (valgfritt)",

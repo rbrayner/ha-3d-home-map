@@ -2508,6 +2508,7 @@
  "label_scale_hint": "Más pequeño si hay muchas habitaciones pequeñas juntas; más grande para una tableta de pared vista de lejos.",
  "hh_calendars_hint": "Las citas de hoy de los calendarios elegidos aparecen en la tarjeta, primero las de todo el día y luego por hora; las terminadas desaparecen y la que empieza dentro de la próxima hora brilla en ámbar (Hogar Pro).",
  "furn_neon_sign": "Letrero de neón",
+ "furn_christmas_tree": "Árbol de Navidad",
  "sign_text": "Texto",
  "sign_color": "Color de los tubos",
  "sign_entity": "Mostrar el valor de (opcional)",

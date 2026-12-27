@@ -150,6 +150,7 @@ import { pathLength, pipePath, pointAlong, type P3 } from "../geometry/runs.ts";
 import { pipePieces, poolAreas, poolNodeAt, poolWallNormal, underBasin, PIPE_IDLE, type PipePiece } from "../pool-runs.ts";
 import type { PipeTube } from "../viewer/viewer3d.ts";
 import type { PoolPiece } from "../viewer/pool-water.ts";
+import { treeLit } from "../viewer/christmas-tree.ts";
 import { lowSyncDelay, MOVE_SYNC_MS } from "../viewer/pace.ts";
 import { floorCounts, floorInfoText, locatedPersons, personLook, personsInRooms, personsShown } from "../presence.ts";
 import { controls, tokens } from "../styles.ts";
@@ -3465,6 +3466,11 @@ export class Fp3dView3d extends LitElement {
       }
     }
     this.viewer?.setSpinSpeeds(spins);
+    const trees = b.floors.flatMap((floor) => floor.furniture).filter((f) => f.type === "christmas_tree");
+    this.viewer?.setLitTrees(new Set(trees.filter((f) => {
+      const entity = this.furnitureLinks.get(f.id)?.entity;
+      return treeLit(entity ? hass.states[entity] : undefined, !!entity);
+    }).map((f) => f.id)));
     // live parts of pack items (3.4): the viewer reads their slots' entities itself
     this.viewer?.setLiveStates(hass.states, (id) => this.furnitureLinks.get(id)?.entity ?? null);
     // a module's band of light round an item, or its layers (a tank warm above, cool below): on any item, over its own glow

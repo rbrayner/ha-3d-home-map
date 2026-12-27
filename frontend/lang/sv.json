@@ -2508,6 +2508,7 @@
  "label_scale_hint": "Mindre där många små rum ligger sida vid sida; större för en väggplatta som ses på avstånd.",
  "hh_calendars_hint": "Dagens händelser från de valda kalendrarna står på kortet, heldagshändelser först, sedan efter klockslag; avslutade försvinner, och en som börjar inom en timme lyser bärnstensgult (Hushåll Pro).",
  "furn_neon_sign": "Neonskylt",
+ "furn_christmas_tree": "Julgran",
  "sign_text": "Text",
  "sign_color": "Rörens färg",
  "sign_entity": "Visa värdet av (valfritt)",

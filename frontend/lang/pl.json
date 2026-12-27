@@ -2508,6 +2508,7 @@
  "label_scale_hint": "Mniejszy, gdy wiele małych pokoi leży obok siebie; większy dla tabletu ściennego oglądanego z daleka.",
  "hh_calendars_hint": "Dzisiejsze wydarzenia z wybranych kalendarzy stoją na karcie, najpierw całodniowe, potem według godziny; zakończone znikają, a to, co zaczyna się w ciągu godziny, świeci na bursztynowo (Dom Pro).",
  "furn_neon_sign": "Neonowy napis",
+ "furn_christmas_tree": "Choinka",
  "sign_text": "Tekst",
  "sign_color": "Kolor rurek",
  "sign_entity": "Pokaż wartość z (opcjonalnie)",

@@ -204,6 +204,7 @@ const BASIC: Record<string, [Kind, Room[]]> = {
   waste_bin: ["household", ["garden", "garage", "utility"]],
   mailbox: ["household", ["garden", "hall"]],
   neon_sign: ["deco", ["living", "hobby", "kids", "bedroom"]],
+  christmas_tree: ["deco", ["living"]],
   wall_switch: ["tech", []],
   wall_socket: ["tech", []],
   wifi_ap: ["tech", []],

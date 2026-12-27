@@ -8,6 +8,7 @@
 import type { HassEntity } from "../types.ts";
 import { AdditiveBlending, CustomBlending, DstColorFactor, OneMinusDstColorFactor, NormalBlending, OneFactor, OneMinusSrcAlphaFactor, RingGeometry, Fog, CircleGeometry, Box3, CanvasTexture, ClampToEdgeWrapping, Color, BackSide, DoubleSide, FrontSide, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, MultiplyBlending, OrthographicCamera, PerspectiveCamera, Points, PointsMaterial, PlaneGeometry, Raycaster, RepeatWrapping, Scene, SRGBColorSpace, TextureLoader, type Texture, Float32BufferAttribute, Uint32BufferAttribute, DynamicDrawUsage, BufferGeometry as Geometry, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, type Material, BufferGeometry } from "three";
 import type { Building, Floor, Furniture, Room, StartView, Vec2 } from "../model.ts";
+import { ChristmasTree } from "./christmas-tree.ts";
 import { markLit, recolorLamps, SHADE_SENTINEL, shadeFactors } from "./lamp-colors.ts";
 import { centroid, GANG_TYPES, labelPoint, gateSpans, outdoorSurface, outdoorTopAt, outdoorZones, pointInPolygon, openingStyle, setTerrain, WALL_LAMP_Y, zonesOf } from "../model.ts";
 import { placeWallPlate } from "../geometry/walls.ts";
@@ -720,6 +721,8 @@ export class FloorplanViewer {
   private robotLedGeo: BufferGeometry | null = null;
   private robotLast = 0;
   private robotTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The lights of the Christmas trees, by furniture id (setLitTrees). */
+  private trees = new Map<string, { tree: ChristmasTree; sig: string; floorId: string }>();
   /** Ceiling fans (D606): their blades in a group of their own, turning with the fan's speed. */
   private fans = new Map<string, { group: Group; mesh: Mesh; r: number; speed: number; floorId: string; y: number }>();
   private fanMat: MeshBasicMaterial | null = null;
@@ -2757,6 +2760,8 @@ export class FloorplanViewer {
     this.fanMat?.dispose();
     for (const f of this.packSpins.values()) f.mesh.geometry.dispose();
     this.packSpins.clear();
+    for (const { tree } of this.trees.values()) tree.dispose();
+    this.trees.clear();
     this.spinMat?.dispose();
     for (const l of this.packLive.values()) {
       l.mesh.geometry.dispose();
@@ -2884,6 +2889,7 @@ export class FloorplanViewer {
     for (const f of this.fans.values()) f.group.removeFromParent();
     for (const f of this.packSpins.values()) f.group.removeFromParent();
     for (const l of this.packLive.values()) l.group.removeFromParent();
+    for (const { tree } of this.trees.values()) tree.group.removeFromParent();
     for (const fv of this.floors) {
       for (const pic of fv.screenPics.values()) {
         (pic.mesh.material as Material).dispose();
@@ -5874,6 +5880,38 @@ export class FloorplanViewer {
     this.invalidate();
   }
 
+  /** The Christmas trees (by furniture id) whose lights are on; the lights of each tree follow the plan. */
+  setLitTrees(lit: Set<string>): void {
+    const seen = new Set<string>();
+    for (const fv of this.floors) {
+      for (const f of fv.floor.furniture) {
+        if (f.type !== "christmas_tree") continue;
+        seen.add(f.id);
+        const base = mountBase(fv.floor, f);
+        const sig = [f.x, f.z, f.rotation, f.w, f.d, f.h, base].join("|");
+        let entry = this.trees.get(f.id);
+        if (entry && entry.sig !== sig) {
+          entry.tree.dispose();
+          entry = undefined;
+        }
+        if (!entry) {
+          const steady = matchMedia("(prefers-reduced-motion: reduce)").matches;
+          entry = { tree: new ChristmasTree(f, this.haloTexture, () => this.invalidate(), !steady), sig, floorId: fv.floor.id };
+          entry.tree.group.position.set(f.x, base, f.z);
+          entry.tree.group.rotation.y = -(f.rotation * DEG);
+          this.trees.set(f.id, entry);
+        }
+        entry.floorId = fv.floor.id;
+        entry.tree.setLit(lit.has(f.id));
+      }
+    }
+    for (const [id, { tree }] of this.trees) {
+      if (seen.has(id)) continue;
+      tree.dispose();
+      this.trees.delete(id);
+    }
+  }
+
   /**
    * The values of the live parts of pack items (3.4), by "<furniture id>|<group key>": 0–1 (open, slid out, turning,
    * filled, glowing) or, for a status light, 1 fine / 0 off / -1 a fault.
@@ -6096,6 +6134,14 @@ export class FloorplanViewer {
       this.packSpins.delete(key);
     }
     this.fanLast = 0;
+  }
+
+  /** The floors are built again now and then: the lights of a tree go back to the group of its floor. */
+  private placeTrees(): void {
+    for (const { tree, floorId } of this.trees.values()) {
+      const group = this.floorMap.get(floorId)?.group;
+      if (group && tree.group.parent !== group) group.add(tree.group);
+    }
   }
 
   /** Turn the fans' blades; true while one of them runs. */
@@ -6328,6 +6374,7 @@ export class FloorplanViewer {
     }
     const roofMoving = this.placeRoof(dt);
     const robotsMoving = this.stepRobots(now);
+    this.placeTrees();
     const fansTurning = this.stepFans(now);
     const liveMoving = this.stepLive(now);
     const weatherMoving = this.stepWeather(now);

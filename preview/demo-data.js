@@ -197,6 +197,7 @@ const DEVICES = [
   entity("media_player.fernseher", "wohnzimmer", "playing", { friendly_name: "Fernseher", device_class: "tv", app_name: "Netflix", media_title: "Serie", volume_level: 0.35, entity_picture: COVER }),
   entity("media_player.kueche_lautsprecher", "kueche", "playing", { friendly_name: "Küche Lautsprecher", device_class: "speaker", media_title: "Blue Train", media_artist: "John Coltrane", volume_level: 0.45, entity_picture: COVER, group_members: ["media_player.kueche_lautsprecher", "media_player.bad_lautsprecher"] }),
   entity("media_player.bad_lautsprecher", "bad", "playing", { friendly_name: "Bad Lautsprecher", device_class: "speaker", media_title: "Blue Train", media_artist: "John Coltrane", volume_level: 0.3, entity_picture: COVER, group_members: ["media_player.kueche_lautsprecher", "media_player.bad_lautsprecher"] }),
+  entity("switch.christmas_tree", "wohnzimmer", "on", { friendly_name: "Weihnachtsbaum" }),
   entity("switch.kaffeemaschine", "kueche", "on", { friendly_name: "Kaffeemaschine" }),
   entity("camera.wohnzimmer", "wohnzimmer", "idle", { friendly_name: "Wohnzimmer Kamera", entity_picture: CAMERA_STILL }),
   // the front door: a camera and its doorbell (one device), for the live director
@@ -459,6 +460,7 @@ let furnitureId = 0;
 const item = (type, x, z, w, d, h, rotation = 0) => ({ id: `m${++furnitureId}`, type, x, z, w, d, h, rotation, variant: null });
 const tvPicture = [{ entity: "media_player.fernseher", attribute: "app_name", state: "netflix", image: "pic_demo" }];
 EG.furniture = [
+  { type: "christmas_tree", id: "tree", x: 5.3, z: -1.7, w: 0.85, d: 0.85, h: 1.8, rotation: 0, variant: null, entity: "switch.christmas_tree" },
   // living wing: a corner sofa facing the TV on the east wall, a reading chair in the bay
   item("rug", 3.6, -4.0, 2.4, 3.0, 0.01),
   item("sofa_l", 2.4, -4.0, 2.6, 1.8, 0.82, 270),

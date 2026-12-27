@@ -2508,6 +2508,7 @@
  "label_scale_hint": "Kisebb, ha sok kis helyiség van egymás mellett; nagyobb egy messziről nézett falitablethez.",
  "hh_calendars_hint": "A kiválasztott naptárak mai bejegyzései a kártyán állnak, előbb az egész naposak, aztán időrendben; a lejártak eltűnnek, az egy órán belül kezdődő borostyánszínben világít (Háztartás Pro).",
  "furn_neon_sign": "Neonfelirat",
+ "furn_christmas_tree": "Karácsonyfa",
  "sign_text": "Szöveg",
  "sign_color": "A csövek színe",
  "sign_entity": "Érték megjelenítése innen (nem kötelező)",

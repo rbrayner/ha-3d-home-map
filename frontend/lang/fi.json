@@ -2508,6 +2508,7 @@
  "label_scale_hint": "Pienempi, kun monta pientä huonetta on vierekkäin; suurempi kaukaa katsottavalle seinätabletille.",
  "hh_calendars_hint": "Valittujen kalenterien tämän päivän merkinnät näkyvät kortilla, koko päivän merkinnät ensin, sitten kellonajan mukaan; päättyneet poistuvat, ja tunnin sisällä alkava hehkuu meripihkana (Kotitalous Pro).",
  "furn_neon_sign": "Neonkyltti",
+ "furn_christmas_tree": "Joulukuusi",
  "sign_text": "Teksti",
  "sign_color": "Putkien väri",
  "sign_entity": "Näytä arvo kohteesta (valinnainen)",

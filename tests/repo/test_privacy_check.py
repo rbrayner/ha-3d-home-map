@@ -104,7 +104,7 @@ class PrivacyCheckTest(unittest.TestCase):
                 self.assertEqual(self.check(), 1)
 
     def test_only_the_listed_public_examples_pass(self):
-        self.write("new.txt", "longitude: " + "13.405 and 192.168." + "1.5")
+        self.write("new.txt", "longitude: " + "13.405 and 192.168." + "1.5, support@" + "github.com")
         self.assertEqual(self.check(), 0)
         self.write("new.txt", "longitude: " + "13.4059")
         self.assertEqual(self.check(), 1)
