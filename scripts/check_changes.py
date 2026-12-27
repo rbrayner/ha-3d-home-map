@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 DOCUMENT = Path("docs/CHANGES_FROM_UPSTREAM.md")
-ITEM = re.compile(r"^- ((?:`[^`]+`(?:, )?)+)", re.MULTILINE)
+ITEM = re.compile(r"^- ((?:`[^`]+`(?:,\s+)?)+)", re.MULTILINE)
 
 
 def git(*args: str) -> str | None:

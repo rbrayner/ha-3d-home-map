@@ -66,6 +66,12 @@ class CheckChangesTest(unittest.TestCase):
         self.document("- `shop/`: why")
         self.assertEqual(self.check().returncode, 0)
 
+    def test_a_list_of_files_can_continue_on_the_next_line(self):
+        self.write("a.py", "changed")
+        (self.root / "b.py").unlink()
+        self.document("- `a.py`,\n  `b.py`: why")
+        self.assertEqual(self.check().returncode, 0)
+
     def test_a_listed_file_without_a_change_fails(self):
         self.document("- `a.py`: an old entry")
         result = self.check()
