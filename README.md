@@ -9,8 +9,6 @@ contacts a vendor.
 The map, its editor, and time travel are the work of the original author. This is an
 independent, modified copy, not the official product. If you like the map, support the original.
 
-> **Status:** there is no release yet. Until then, [build it yourself](docs/install.md#build-it-yourself).
-
 ## What this project adds to NeonPlan 3D
 
 | Feature | NeonPlan 3D 4.3.1 | This project |
@@ -33,7 +31,8 @@ for the original product.
 
 ## Install
 
-1. Download `neonplan3d.zip` from the [releases](https://github.com/rbrayner/ha-3d-home-map/releases).
+1. Download `neonplan3d.zip` from the [releases](https://github.com/rbrayner/ha-3d-home-map/releases),
+   and [check it](docs/install.md#check-the-download).
 2. Extract it into `config/custom_components/neonplan3d`, and restart Home Assistant.
 3. Open **Settings → Devices & services → Add integration**, and select **NeonPlan 3D**.
 4. Open **NeonPlan 3D** in the sidebar, and draw your home.
@@ -72,5 +71,6 @@ All options in one place: [`examples/card.yaml`](examples/card.yaml) and
 ## Credits and license
 
 [MIT](LICENSE). [NOTICE.md](NOTICE.md) names NeonPlan 3D and each other project that we use.
-[Each change to the original](docs/CHANGES_FROM_UPSTREAM.md) is in a list. To work on the
+[Each change to the original](docs/CHANGES_FROM_UPSTREAM.md) is in a list, and
+[CHANGELOG.md](CHANGELOG.md) has our releases. To work on the
 code, run `just setup` and `just ci`, and read [CLAUDE.md](CLAUDE.md).

@@ -81,6 +81,19 @@ Use only the demo house, or invented data such as `light.example`. Never make
   room, a currency, or a price in the code.
 - An example in `README.md`, `docs/`, or `examples/` has a test: `tests/test_examples.py`.
 
+## Merge and release
+
+`main` accepts only a commit with green checks, and no force push.
+
+1. Push a work branch, and open a pull request. Wait for green checks.
+2. Merge with `git push origin HEAD:main` from the branch, not with the button of GitHub: the
+   button can make a commit in your time zone.
+3. For a release, first set the `version` in `custom_components/neonplan3d/manifest.json` to
+   `<version of the original>+home.<number>`, and add its text to `CHANGELOG.md`.
+4. When this is on `main`, and with the approval of the owner, push a tag: `v4.3.1-home.1` for the
+   version `4.3.1+home.1`. The workflow `release.yml` checks, builds, and publishes the two zips
+   and `SHA256SUMS`. Never add a file to a release by hand.
+
 ## Rules
 
 - All code, comments, names, commits, and documents are in English.
