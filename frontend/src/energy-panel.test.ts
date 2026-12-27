@@ -64,6 +64,12 @@ test("a missing or unavailable value is not in the panel", () => {
   assert.equal(row({ today: "sensor.today", cost_today: "sensor.gone", price: 1 }, "today")!.cost, null, "never another source than the one of the option");
 });
 
+test("a home with one phase has no bars, and one with two phases has two", () => {
+  assert.deepEqual(model({}).phases, []);
+  assert.deepEqual(model({ phases: [] }).phases, []);
+  assert.equal(model({ phases: ["sensor.a", "sensor.b"] }).phases.length, 2);
+});
+
 test("a bar for each phase, with its share of the largest one", () => {
   assert.deepEqual(model({ phases: ["sensor.a", "sensor.b"] }).phases.map(({ value, share }) => [value, share]), [["1.5 kW", 1], ["500 W", 500 / 1500]]);
 });

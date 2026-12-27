@@ -38,9 +38,15 @@ energy_panel:
 | `currency` | The code of the currency, such as `EUR`, `USD`, or `BRL`. Default: the currency of Home Assistant. If the unit of a cost sensor is a code, that code has priority. |
 | `forecast` | The forecast of the bill, or of the energy of the month |
 | `compare` | The difference from the last month. The panel shows its sign. |
-| `phases` | The power of each phase. The longest bar is the largest one. |
+| `phases` | Only for a home with two or three phases: the power of each one, in W or kW. The longest bar is the largest one. |
 | `navigate` | A page of Home Assistant that a tap on the panel opens |
 
+- **One phase:** leave `phases` out. `power` has all of the use, and the panel has no bars.
+- **Two phases, or a split phase** (the two 120 V legs of a home in the US): give two sensors.
+- **Three phases:** give three sensors.
+- **The voltage** (110, 127, 220, 230, 240 V) makes no difference: the panel shows power and energy,
+  not volts. If your meter gives only volts and amperes, make a template sensor in W first.
+- The name of each bar is the name of its sensor in Home Assistant.
 - `price` is one price. If your price changes in the day, or has a fixed part, use
   `cost_today` and `cost_month`.
 - If a sensor is not available, its value is not in the panel. The panel never uses another one.

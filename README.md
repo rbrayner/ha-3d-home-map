@@ -15,7 +15,7 @@ independent, modified copy, not the official product. If you like the map, suppo
 |---|---|---|
 | [Time travel](docs/time-travel.md), up to 7 days | With a Pro key | Included |
 | [Privacy](docs/privacy.md) | Contacts its shop for a key, a trial, or a report | No contact, no key, no account |
-| [Energy panel](docs/card-options.md#energy_panel): power, use, cost, forecast, phases | Other energy views, some with a key | Your sensors, your currency, your price |
+| [Energy panel](docs/card-options.md#energy_panel): power, use, cost, forecast, one to three phases | Other energy views, some with a key | Your sensors, your currency, your price |
 | [Rooms that the robot vacuum cleaned](docs/robot.md), in colors | No | Yes |
 | [Christmas tree](docs/christmas-tree.md) with lights that blink | In a pack that needs an account | Included |
 | [Light through a thin curtain](docs/card-options.md#sheer_covers), behind it a blackout | Each curtain is opaque | A weak light by day |
