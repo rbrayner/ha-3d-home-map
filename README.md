@@ -5,7 +5,7 @@ last 7 days, and it never contacts a vendor.
 
 ![The demo house, with the energy panel, the sun, and the moon](docs/images/map.jpg)
 
-**Based on [NeonPlan 3D](https://github.com/Mastershort/neonplan3d) by Mastershort (MIT).**
+**Based on [NeonPlan 3D](https://github.com/Mastershort/neonplan3d) by [@Mastershort](https://github.com/Mastershort) (MIT).**
 The map, its editor, and time travel are the work of the original author. This is an
 independent, modified copy, not the official product. If you like the map, support the original.
 
@@ -82,9 +82,9 @@ To buy an add-on also pays for the work that this project stands on. Try
 
 ## Thank you
 
-- To **Mastershort**, for NeonPlan 3D, and for the decision to share it as open source. The house,
+- To [**@Mastershort**](https://github.com/Mastershort), for NeonPlan 3D, and for the decision to share it as open source. The house,
   the editor, the lights, and time travel are the author's ideas and work, and we only build on them.
-- To **roquerodrigo**, for
+- To [**@roquerodrigo**](https://github.com/roquerodrigo), for
   [ha-xiaomi-vacuum](https://github.com/roquerodrigo/ha-xiaomi-vacuum), which makes the rooms of
   the robot possible.
 - To the people of [Home Assistant](https://www.home-assistant.io/),
