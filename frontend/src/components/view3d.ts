@@ -809,6 +809,8 @@ export class Fp3dView3d extends LitElement {
   private directorBack: { floorId: string | null; roomId: string | null; view: ReturnType<FloorplanViewer["getView"]> } | null = null;
   /** Haushalt Pro: looks again when an open fridge door reaches its limit. */
   private fridgeTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Moves the moon once a minute (see syncMoon). */
+  private moonTimer: ReturnType<typeof setInterval> | undefined;
   /** Modules: looks again once a minute while a window stands open (see watchOpen). */
   private openTimer: ReturnType<typeof setInterval> | undefined;
   /** Tablet level: measured values alone are shown at most every SENSOR_SYNC_MS (the pending sync, the last one). */
@@ -976,6 +978,8 @@ export class Fp3dView3d extends LitElement {
       this._styleOverride = null;
     }
     this.watchAsk();
+    // the moon moves with the clock: no entity changes at that moment
+    this.moonTimer ??= setInterval(() => this.syncMoon(), 60_000);
   }
 
   /** Listens to the sentences Assist and the service `neonplan3d.ask` hand to the views (once the connection is there). */
@@ -1025,6 +1029,8 @@ export class Fp3dView3d extends LitElement {
   disconnectedCallback(): void {
     super.disconnectedCallback();
     this.watchWinter(false);
+    clearInterval(this.moonTimer);
+    this.moonTimer = undefined;
     document.removeEventListener("visibilitychange", this.onVisible);
     this.stopWalk();
     this.pets?.dispose();
@@ -1295,6 +1301,7 @@ export class Fp3dView3d extends LitElement {
     const ticked = this.replayTicked && !!this.replay;
     this.replayTicked = false;
     if (forced || changed.has("hass") || ticked) this.syncDevices(forced, ticked && (this.trail || this.detecting || this.heatMode === "cleaning"));
+    if (ticked) this.syncMoon();
     if (changed.has("hass") || changed.has("director")) this.direct();
     if (changed.has("autoOrbit")) v.setAutoOrbit(this.autoOrbit ? 0.06 : 0);
     if (changed.has("_thumbs") || changed.has("_narrowStage")) v.setLabelInset(this._thumbs.length ? (this.narrowThumbs ? 136 : 184) : 0);
@@ -1905,7 +1912,7 @@ export class Fp3dView3d extends LitElement {
     // the compass ring's letters: the first letter of each direction in the user's language
     const letter = (k: I18nKey) => translate(hass, k).charAt(0).toUpperCase();
     v.setSunPath(this.sunFx === false ? null : this.sunPathToday(hass), [letter("compass_n"), letter("compass_e"), letter("compass_s"), letter("compass_w")], { ...hourCycle(hass), timeZone: zoneOf(hass) ?? undefined });
-    v.setMoon(this.moon && this.sunFx !== false ? this.moonNow(hass) : null, this.moon, this.moonlight);
+    this.syncMoon();
     // the style follows the sun, the clock and the helper entity (setStyle ignores a style it already shows)
     v.setStyle(this.effectiveStyle());
     // the weather outside: clouds darken the sky, rain, snow and fog fall over the plot
@@ -6780,7 +6787,11 @@ export class Fp3dView3d extends LitElement {
   }
 
   /** The sky colour behind the house right now (night: deep blue-black, day: lighter and bluer, clouds in between). */
-  /** The sun's way today at the home's place (worked out once a day), null without latitude and longitude. */
+  /** Shows the moon where it is at this moment, or at the moment of the time travel. */
+  private syncMoon(): void {
+    if (this.hass) this.viewer?.setMoon(this.moon && this.sunFx !== false ? this.moonNow(this.hass) : null, this.moon, this.moonlight);
+  }
+
   private moonNow(hass: HomeAssistant): MoonView | null {
     const { latitude: lat, longitude: lon } = hass.config ?? {};
     if (typeof lat !== "number" || typeof lon !== "number") return null;
@@ -6793,6 +6804,7 @@ export class Fp3dView3d extends LitElement {
     return { now, pass: this.moonPassCache.pass, south: lat < 0, label };
   }
 
+  /** The sun's way today at the home's place (worked out once a day), null without latitude and longitude. */
   private sunPathToday(hass: HomeAssistant): SunPath | null {
     const lat = hass.config?.latitude;
     const lon = hass.config?.longitude;

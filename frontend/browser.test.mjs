@@ -32,9 +32,14 @@ after(async () => {
   server?.close();
 });
 
+// at the demo house, the moon rises on 2026-12-24 at 15:03 UTC, and sets on 2026-12-25 at 08:50 UTC
+const MOON_UP = Date.UTC(2026, 11, 24, 20);
+const MOON_DOWN = Date.UTC(2026, 11, 25, 12);
+
 /** Opens the demo, small and without camera movements: the browser of CI draws with the processor.
+ * `time` is the moment at the start: the clock runs on from it.
  * `outside` gets each request to another host, and `errors` each error of the page. */
-async function open(query) {
+async function open(query, time) {
   const page = await browser.newPage({ viewport: { width: 800, height: 600 }, reducedMotion: "reduce" });
   page.setDefaultTimeout(process.env.CI ? 30000 : 8000);
   const outside = [];
@@ -46,6 +51,7 @@ async function open(query) {
     outside.push(url);
     return route.abort();
   });
+  if (time) await page.clock.install({ time });
   await page.goto(`${origin}/preview/index.html?lang=en&nopro&${query}`);
   await page.waitForFunction(() => {
     const host = window.fp3dPanel ?? window.fp3dCard;
@@ -266,7 +272,7 @@ test("a storm has lightning in the sky, and none with less motion", async () => 
 });
 
 test("the moon is at its real place, now and in the past, and an option hides it", async () => {
-  const { page, errors } = await open("card&tt");
+  const { page, errors } = await open("card&tt", MOON_UP);
   const moon = () => page.evaluate(() => window.view().viewer.moonFx.group.getObjectByName("moon")?.position.toArray() ?? null);
   await page.waitForFunction(() => window.view().viewer.moonFx.group.getObjectByName("moon"));
   const now = await moon();
@@ -275,7 +281,7 @@ test("the moon is at its real place, now and in the past, and an option hides it
 
   await page.locator("neonplan3d-card").getByRole("button", { name: "Time travel" }).click();
   await page.waitForFunction(() => window.view().replay);
-  await page.waitForFunction((before) => window.view().viewer.moonFx.group.getObjectByName("moon").position.x !== before[0], now);
+  await page.waitForFunction((before) => window.view().viewer.moonFx.group.getObjectByName("moon")?.position.x !== before[0], now);
 
   await page.evaluate(() => window.fp3dCard.setConfig({ ...window.fp3dCard._config, moon: false }));
   await page.waitForFunction(() => !window.view().viewer.moonFx.group.children.length);
@@ -284,7 +290,7 @@ test("the moon is at its real place, now and in the past, and an option hides it
 });
 
 test("at night the moon shines through a window, not through a closed cover, and an option stops it", async () => {
-  const { page, errors } = await open("card");
+  const { page, errors } = await open("card", MOON_UP);
   await page.waitForFunction(() => window.view().viewer.moonFx.group.getObjectByName("moon"));
   // a full moon in front of the first window outside, at night
   const patch = (cover, light = true) => page.evaluate(([cover, light]) => {
@@ -304,6 +310,34 @@ test("at night the moon shines through a window, not through a closed cover, and
   assert.equal((await patch(0, false)).visible, false);
   await page.evaluate(() => window.fp3dCard.setConfig({ ...window.fp3dCard._config, moonlight: false }));
   await page.waitForFunction(() => window.view().moonlight === false);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("the moon moves with the clock, also when nothing changes in Home Assistant", async () => {
+  const { page, errors } = await open("card", MOON_UP);
+  await page.waitForFunction(() => window.view().viewer.moonFx.group.getObjectByName("moon"));
+  const before = await page.evaluate(() => {
+    window.view().syncDevices = () => {};
+    return window.view().viewer.moon.now;
+  });
+  await page.clock.fastForward("10:00");
+  await page.waitForFunction((t) => window.view().viewer.moon.now.t >= t + 600_000, before.t);
+  // the sky turns by 15 degrees in an hour
+  const after = await page.evaluate(() => window.view().viewer.moon.now);
+  assert.ok(after.azimuth - before.azimuth > 1.5, `${before.azimuth} ${after.azimuth}`);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("the moon and its way are in the view only while the moon is above the horizon", async () => {
+  const { page, errors } = await open("card", MOON_DOWN);
+  const parts = () => page.evaluate(() => window.view().viewer.moonFx.group.children.length);
+  await page.waitForFunction(() => window.view().viewer.moon);
+  assert.equal(await parts(), 0);
+  // up to the next rise, on 2026-12-25 after 16:00 UTC
+  await page.clock.fastForward("06:00:00");
+  await page.waitForFunction(() => window.view().viewer.moonFx.group.getObjectByName("moon"));
   assert.deepEqual(errors, []);
   await page.close();
 });

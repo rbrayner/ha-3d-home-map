@@ -4,6 +4,14 @@ A version has two parts: the version of the original, then ours. `4.3.1+home.2` 
 release from NeonPlan 3D 4.3.1. [The changelog of the original](docs/upstream/CHANGELOG.md)
 has the changes before ours.
 
+## 4.3.1+home.8
+
+- The moon moves each minute. Before, it moved only when an entity of the plan changed.
+- The map shows the moon and its way only while the moon is above the horizon. Before, a faint moon
+  was under the house.
+
+`robot_room.zip` has no change.
+
 ## 4.3.1+home.7
 
 - A floor can have 3000 pieces of furniture. Before, the limit was 1000, and a drawing with many

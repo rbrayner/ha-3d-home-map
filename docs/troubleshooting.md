@@ -10,7 +10,7 @@
 | The energy panel has no curve | The sensor of `power` needs `state_class: measurement`. |
 | The energy panel has no cost | Give `price` or `cost_today`. Home Assistant or `currency` must have a currency. |
 | A value is not in the energy panel | The sensor is not available, or its unit is not in [the list](card-options.md#energy_panel). |
-| There is no moon | Home Assistant needs the location of your home. Also look for `moon: false`, and for the setting of the plan that hides the arc of the sun. |
+| There is no moon | The map shows the moon only while it is above the horizon. Home Assistant needs the location of your home. Also look for `moon: false`, and for the setting of the plan that hides the arc of the sun. |
 | The lines and the labels in the 3D view are not sharp | The device was slow while you turned the map, so the map uses a lower resolution for one day. Then it measures again. To keep the full resolution, set `quality: high`: it needs a faster device. |
 | A media player has no cover | Its cover is only on another host: see [privacy](privacy.md#what-we-removed). |
 | The robot has a problem | See [its guide](robot.md#problems-and-solutions). |

@@ -59,6 +59,7 @@ import { placedSurroundings, surroundKey } from "../surroundings.ts";
 import type { SunPath } from "../sun-path.ts";
 import type { SceneName } from "../tv-screens.ts";
 import type { TvScene } from "./tv-scenes.ts";
+import { moonUp } from "../moon-path.ts";
 import { MoonFx, type MoonView } from "./moon-fx.ts";
 import { sunArcFrame, type SunArcFrame } from "./sun-arc.ts";
 import { GROUND, groundFace, groundFloor, roofFaces, roofWindowRoom, wallFaces } from "../solar.ts";
@@ -2028,7 +2029,8 @@ export class FloorplanViewer {
   }
 
   private buildMoon(): void {
-    const frame = this.moonOn() ? this.arcFrame() : null;
+    // below the horizon nobody can see it: no moon, and no way
+    const frame = this.moonOn() && moonUp(this.moon!.now.elevation) ? this.arcFrame() : null;
     const cloud = this.weather?.cloud ?? 0;
     const sig = frame && this.moon ? JSON.stringify([this.theme, this.moon.now.azimuth.toFixed(1), this.moon.now.elevation.toFixed(1), this.moon.pass.points[0]?.t, this.building?.settings.north, frame, cloud.toFixed(1), this.hourCycle, this.moon.label]) : "";
     if (sig === this.moonSig) return;

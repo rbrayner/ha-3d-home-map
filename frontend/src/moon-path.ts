@@ -36,6 +36,9 @@ const sin = (deg: number) => Math.sin(deg * RAD);
 const cos = (deg: number) => Math.cos(deg * RAD);
 const turn = (deg: number) => ((deg % 360) + 360) % 360;
 
+/** Whether a moon at this height is in the sky: its upper edge is above the horizon. */
+export const moonUp = (elevation: number): boolean => elevation > HORIZON;
+
 /** The part of the disc that is lit: 0 new moon, 1 full moon. */
 export const moonLit = (phase: number): number => (1 - cos(phase * 360)) / 2;
 
@@ -94,7 +97,7 @@ export function moonPass(t: number, lat: number, lon: number): MoonPass {
     const { azimuth, elevation } = moonPosition(ms, lat, lon);
     return { azimuth, elevation, t: ms };
   };
-  const isUp = (ms: number) => moonPosition(ms, lat, lon).elevation > HORIZON;
+  const isUp = (ms: number) => moonUp(moonPosition(ms, lat, lon).elevation);
   /** The first moment from `from` on, in one direction, when the moon is up (or down), or null. */
   const change = (from: number, direction: 1 | -1, up: boolean): MoonPoint | null => {
     for (let ms = from; Math.abs(ms - from) <= REACH; ms += direction * STEP) {

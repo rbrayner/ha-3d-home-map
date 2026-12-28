@@ -107,8 +107,11 @@ they do not move. A device that asks for less motion has no lightning.
 ## `moon`
 
 The moon is at its real place over the house, in its phase. A silver line is its way, from its
-rise to its set. While it is below the horizon, the moon is faint and under the house, and the
-line is its next way.
+rise to its set. The bright part of the line is behind the moon, and the weak part is before it.
+In the light looks, the line has one color. The moon moves each minute.
+
+The map shows the moon and its line only while the moon is above the horizon. This can also be
+in the morning or by day: a waning moon rises late, and sets after the sunrise.
 
 At the moon is the name of its phase, and how much of its disc is lit: `Waning gibbous · 80%`.
 

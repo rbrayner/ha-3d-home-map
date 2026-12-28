@@ -1,5 +1,5 @@
 // The moon over the house (../moon-path.ts): its way as a silver strand on the dome of the sun's arc, its rise and
-// set, and a disc in its phase where it is now. Below the horizon the disc is faint, and under the house.
+// set, and a disc in its phase where it is now. The viewer shows it only while the moon is above the horizon.
 
 import { AdditiveBlending, CanvasTexture, Color, Group, Mesh, MeshBasicMaterial, NormalBlending, Sprite, SpriteMaterial } from "three";
 import type { MoonNow, MoonPass } from "../moon-path.ts";
@@ -32,27 +32,25 @@ export class MoonFx {
 
   set(m: MoonInput): void {
     this.clear();
-    const up = m.now.elevation > 0;
-    const strength = m.fade * (up ? 1 : 0.4);
     const blending = m.light ? NormalBlending : AdditiveBlending;
     const { points, rise, set } = m.pass;
     if (points.length > 1) {
       const color = new Color(m.light ? 0x5b6b94 : 0xb9c8f2);
       const strand = tubeGeometry(points.map((p) => m.at(p.azimuth, Math.max(0, p.elevation))), m.size * 0.07, points.map((p) => color.clone().multiplyScalar(p.t <= m.now.t || m.light ? 1 : 0.5)));
-      const mesh = new Mesh(strand, new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85 * strength, blending, depthWrite: false }));
+      const mesh = new Mesh(strand, new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85 * m.fade, blending, depthWrite: false }));
       mesh.renderOrder = 6;
       this.group.add(mesh);
     }
     for (const p of [rise, set]) {
       if (!p) continue;
       const text = `☾ ${p === rise ? "↑" : "↓"} ${m.time(p.t)}`;
-      this.sprite(tagTexture(text, m.light, "moon"), m.size * 5.2, m.size * 1.7, m.at(p.azimuth, 0, m.size * 2.2), Math.max(0.6, strength), true);
+      this.sprite(tagTexture(text, m.light, "moon"), m.size * 5.2, m.size * 1.7, m.at(p.azimuth, 0, m.size * 2.2), Math.max(0.6, m.fade), true);
     }
-    const disc = this.sprite(moonTexture(m.now.phase, m.south), m.size * 6, m.size * 6, m.at(m.now.azimuth, m.now.elevation), up ? m.fade : 0.45 * m.fade, !up);
+    const disc = this.sprite(moonTexture(m.now.phase, m.south), m.size * 6, m.size * 6, m.at(m.now.azimuth, m.now.elevation), m.fade, false);
     disc.name = "moon";
     // near the horizon it is above the moon: below it are the times of the rise and the set
-    const side = Math.abs(m.now.elevation) < 25 ? 1 : -1;
-    const label = this.sprite(tagTexture(m.label, m.light, "moon", 640), m.size * 11.5, m.size * 1.87, m.at(m.now.azimuth, m.now.elevation, side * m.size * 3), Math.max(0.6, strength), true);
+    const side = m.now.elevation < 25 ? 1 : -1;
+    const label = this.sprite(tagTexture(m.label, m.light, "moon", 640), m.size * 11.5, m.size * 1.87, m.at(m.now.azimuth, m.now.elevation, side * m.size * 3), Math.max(0.6, m.fade), true);
     label.name = "moon-phase";
   }
 
