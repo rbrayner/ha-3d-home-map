@@ -180,7 +180,7 @@ tv_screens:
 ## `cleaning`
 
 The color of each floor says how long ago the robot cleaned it. The [guide of the
-robot](robot.md) has the steps.
+robot](robot.md) has the steps, and [a picture of the colors](robot.md#the-colors).
 
 ```yaml
 type: custom:neonplan3d-card

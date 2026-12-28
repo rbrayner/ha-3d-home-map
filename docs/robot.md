@@ -64,13 +64,20 @@ The times start with the first cleaning after the installation. They stay after 
 
 ## The colors
 
-| Color | Meaning |
-|---|---|
-| Magenta | The robot cleans this room now |
-| Green | Cleaned a short time ago |
-| Yellow | Half of `hours` |
-| Red | Almost `hours` ago |
-| None | Not cleaned in this time |
+![The demo house with a color on the floor of each cleaned room](images/cleaning.jpg)
+
+The picture shows the demo house with `hours: 24`, the default:
+
+| Color | Meaning | In the picture |
+|---|---|---|
+| Magenta | The robot cleans this room now | Living room |
+| Green | Cleaned a short time ago | Dining room, some minutes ago |
+| Yellow | Half of `hours` | Kitchen, 12 hours ago |
+| Orange | Between yellow and red | Hobby room, 18 hours ago |
+| Red | Almost `hours` ago | Utility room, 23 and a half hours ago |
+| None | Not cleaned in this time | Hallway, garage, and the other rooms |
+
+The color changes slowly from green to red. The button **Cleaning** shows or hides the colors.
 
 A room that the robot only crosses on its way is not a cleaned room.
 
