@@ -194,6 +194,8 @@ direction and height, and draws its way over the house, with its rise and set. T
 - `frontend/src/viewer/pace.ts`, `frontend/src/viewer/pace.test.ts`,
   `frontend/src/viewer/viewer3d.ts`: with `quality: auto`, a device that was slow one time keeps
   the low resolution for one day. Before, it kept it forever.
+- `custom_components/neonplan3d/schema.py`, `tests/test_schema.py`: a floor can have 3000 pieces of
+  furniture. Before, the limit was 1000.
 - `frontend/build.mjs`: writes the licenses of the packages that are in the built files. The limit
   of the 3D file is 950 KB.
 

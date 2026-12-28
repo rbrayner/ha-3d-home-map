@@ -7,6 +7,7 @@ from custom_components.neonplan3d.packs import ITEM_SCHEMA
 from custom_components.neonplan3d.schema import (
     BUILDING_SCHEMA,
     ENERGY_SCHEMA,
+    FLOOR_SCHEMA,
     FREE_WALL_SCHEMA,
     FURNITURE_SCHEMA,
     HOLOGRAM_SCHEMA,
@@ -551,3 +552,18 @@ def test_real_packs_keep_their_limits() -> None:
     ):
         with pytest.raises(vol.Invalid):
             ITEM_SCHEMA(wrong)
+
+
+def test_a_floor_has_up_to_3000_pieces_of_furniture() -> None:
+    """A detailed drawing, such as a plant with many leaves, needs hundreds of small pieces."""
+    piece = {"type": "worktop", "x": 1, "z": 1, "rotation": 0, "w": 0.1, "d": 0.1, "h": 0.04, "variant": None}
+    floor = {"id": "eg", "name": "EG", "elevation": 0, "height": 2.5, "cut_height": 1.2, "rooms": [], "openings": []}
+    floor |= {"placements": [], "background": None}
+
+    def save(count: int) -> int:
+        furniture = [{**piece, "id": f"f{i}"} for i in range(count)]
+        return len(FLOOR_SCHEMA({**floor, "furniture": furniture})["furniture"])
+
+    assert save(3000) == 3000
+    with pytest.raises(vol.Invalid, match="at most 3000"):
+        save(3001)

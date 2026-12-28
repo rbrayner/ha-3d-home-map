@@ -4,6 +4,13 @@ A version has two parts: the version of the original, then ours. `4.3.1+home.2` 
 release from NeonPlan 3D 4.3.1. [The changelog of the original](docs/upstream/CHANGELOG.md)
 has the changes before ours.
 
+## 4.3.1+home.7
+
+- A floor can have 3000 pieces of furniture. Before, the limit was 1000, and a drawing with many
+  small pieces was refused.
+
+`robot_room.zip` has no change.
+
 ## 4.3.1+home.6
 
 - A new item in the furniture library:

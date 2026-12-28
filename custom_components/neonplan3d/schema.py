@@ -21,6 +21,8 @@ MAX_POINTS = 200
 # hundreds of segment lights into an area (#645)
 MAX_HIDDEN = 2000
 MAX_ITEMS = 1000
+# a drawing made of small pieces (a plant with many leaves) needs far more furniture than a usual home
+MAX_FURNITURE = 3000
 MAX_IMAGE_CHARS = 8 * 1024 * 1024
 
 _ID = vol.All(str, vol.Length(min=1, max=64), vol.Match(r"^[A-Za-z0-9_\-.]+$"))
@@ -826,7 +828,7 @@ FLOOR_SCHEMA = vol.Schema(
         vol.Required("cut_height"): vol.All(vol.Coerce(float), vol.Range(min=0.2, max=20)),
         vol.Required("rooms"): vol.All([ROOM_SCHEMA], vol.Length(max=MAX_ROOMS)),
         vol.Required("openings"): vol.All([OPENING_SCHEMA], vol.Length(max=MAX_ITEMS)),
-        vol.Required("furniture"): vol.All([FURNITURE_SCHEMA], vol.Length(max=MAX_ITEMS)),
+        vol.Required("furniture"): vol.All([FURNITURE_SCHEMA], vol.Length(max=MAX_FURNITURE)),
         vol.Required("placements"): vol.All([PLACEMENT_SCHEMA], vol.Length(max=MAX_ITEMS)),
         vol.Required("background"): vol.Any(None, BACKGROUND_SCHEMA),
         vol.Optional("outdoor", default=list): vol.All([OUTDOOR_SCHEMA], vol.Length(max=MAX_ITEMS)),
