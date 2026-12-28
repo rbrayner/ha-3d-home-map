@@ -8,7 +8,9 @@
 import type { HassEntity } from "../types.ts";
 import { AdditiveBlending, CustomBlending, DstColorFactor, OneMinusDstColorFactor, NormalBlending, OneFactor, OneMinusSrcAlphaFactor, RingGeometry, Fog, CircleGeometry, Box3, CanvasTexture, ClampToEdgeWrapping, Color, BackSide, DoubleSide, FrontSide, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, MultiplyBlending, OrthographicCamera, PerspectiveCamera, Points, PointsMaterial, PlaneGeometry, Raycaster, RepeatWrapping, Scene, SRGBColorSpace, TextureLoader, type Texture, Float32BufferAttribute, Uint32BufferAttribute, DynamicDrawUsage, BufferGeometry as Geometry, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, type Material, BufferGeometry } from "three";
 import type { Building, Floor, Furniture, Room, StartView, Vec2 } from "../model.ts";
+import type { BlinkLights } from "./blink-lights.ts";
 import { ChristmasTree } from "./christmas-tree.ts";
+import { FairyLights } from "./fairy-lights.ts";
 import { markLit, recolorLamps, SHADE_SENTINEL, shadeFactors } from "./lamp-colors.ts";
 import { centroid, GANG_TYPES, labelPoint, gateSpans, outdoorSurface, outdoorTopAt, outdoorZones, pointInPolygon, openingStyle, setTerrain, WALL_LAMP_Y, zonesOf } from "../model.ts";
 import { placeWallPlate } from "../geometry/walls.ts";
@@ -746,8 +748,8 @@ export class FloorplanViewer {
   private robotLedGeo: BufferGeometry | null = null;
   private robotLast = 0;
   private robotTimer: ReturnType<typeof setTimeout> | undefined;
-  /** The lights of the Christmas trees, by furniture id (setLitTrees). */
-  private trees = new Map<string, { tree: ChristmasTree; sig: string; floorId: string }>();
+  /** The lights of the Christmas trees and the fairy lights, by furniture id (setBlinkLights). */
+  private blinking = new Map<string, { lights: BlinkLights; sig: string; floorId: string }>();
   /** Ceiling fans (D606): their blades in a group of their own, turning with the fan's speed. */
   private fans = new Map<string, { group: Group; mesh: Mesh; r: number; speed: number; floorId: string; y: number }>();
   private fanMat: MeshBasicMaterial | null = null;
@@ -2834,8 +2836,8 @@ export class FloorplanViewer {
     this.fanMat?.dispose();
     for (const f of this.packSpins.values()) f.mesh.geometry.dispose();
     this.packSpins.clear();
-    for (const { tree } of this.trees.values()) tree.dispose();
-    this.trees.clear();
+    for (const { lights } of this.blinking.values()) lights.dispose();
+    this.blinking.clear();
     this.dropScenes(() => true);
     this.spinMat?.dispose();
     for (const l of this.packLive.values()) {
@@ -2964,7 +2966,7 @@ export class FloorplanViewer {
     for (const f of this.fans.values()) f.group.removeFromParent();
     for (const f of this.packSpins.values()) f.group.removeFromParent();
     for (const l of this.packLive.values()) l.group.removeFromParent();
-    for (const { tree } of this.trees.values()) tree.group.removeFromParent();
+    for (const { lights } of this.blinking.values()) lights.group.removeFromParent();
     for (const scene of this.tvScenes.values()) scene.group.removeFromParent();
     for (const fv of this.floors) {
       for (const pic of fv.screenPics.values()) {
@@ -6008,35 +6010,35 @@ export class FloorplanViewer {
     this.invalidate();
   }
 
-  /** The Christmas trees (by furniture id) whose lights are on; the lights of each tree follow the plan. */
-  setLitTrees(lit: Set<string>): void {
+  /** The Christmas trees and fairy lights (by furniture id) that are on; the lights of each one follow the plan. */
+  setBlinkLights(lit: Set<string>): void {
     const seen = new Set<string>();
     for (const fv of this.floors) {
       for (const f of fv.floor.furniture) {
-        if (f.type !== "christmas_tree") continue;
+        if (f.type !== "christmas_tree" && f.type !== "fairy_lights") continue;
         seen.add(f.id);
         const base = mountBase(fv.floor, f);
         const sig = [f.x, f.z, f.rotation, f.w, f.d, f.h, base].join("|");
-        let entry = this.trees.get(f.id);
+        let entry = this.blinking.get(f.id);
         if (entry && entry.sig !== sig) {
-          entry.tree.dispose();
+          entry.lights.dispose();
           entry = undefined;
         }
         if (!entry) {
           const steady = matchMedia("(prefers-reduced-motion: reduce)").matches;
-          entry = { tree: new ChristmasTree(f, this.haloTexture, () => this.invalidate(), !steady, () => this.resting), sig, floorId: fv.floor.id };
-          entry.tree.group.position.set(f.x, base, f.z);
-          entry.tree.group.rotation.y = -(f.rotation * DEG);
-          this.trees.set(f.id, entry);
+          entry = { lights: new (f.type === "fairy_lights" ? FairyLights : ChristmasTree)(f, this.haloTexture, () => this.invalidate(), !steady, () => this.resting), sig, floorId: fv.floor.id };
+          entry.lights.group.position.set(f.x, base, f.z);
+          entry.lights.group.rotation.y = -(f.rotation * DEG);
+          this.blinking.set(f.id, entry);
         }
         entry.floorId = fv.floor.id;
-        entry.tree.setLit(lit.has(f.id));
+        entry.lights.setLit(lit.has(f.id));
       }
     }
-    for (const [id, { tree }] of this.trees) {
+    for (const [id, { lights }] of this.blinking) {
       if (seen.has(id)) continue;
-      tree.dispose();
-      this.trees.delete(id);
+      lights.dispose();
+      this.blinking.delete(id);
     }
   }
 
@@ -6265,10 +6267,10 @@ export class FloorplanViewer {
   }
 
   /** The floors are built again now and then: the lights of a tree go back to the group of its floor. */
-  private placeTrees(): void {
-    for (const { tree, floorId } of this.trees.values()) {
+  private placeBlinking(): void {
+    for (const { lights, floorId } of this.blinking.values()) {
       const group = this.floorMap.get(floorId)?.group;
-      if (group && tree.group.parent !== group) group.add(tree.group);
+      if (group && lights.group.parent !== group) group.add(lights.group);
     }
   }
 
@@ -6502,7 +6504,7 @@ export class FloorplanViewer {
     }
     const roofMoving = this.placeRoof(dt);
     const robotsMoving = this.stepRobots(now);
-    this.placeTrees();
+    this.placeBlinking();
     const fansTurning = this.stepFans(now);
     const liveMoving = this.stepLive(now);
     const weatherMoving = this.stepWeather(now);

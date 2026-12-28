@@ -1626,12 +1626,13 @@ export const FURNITURE_TYPES = [
   "water_heater",
   "neon_sign",
   "christmas_tree",
+  "fairy_lights",
 ] as const;
 
 /** Furniture library sections (the editor lists them in this order). */
 export const FURNITURE_GROUPS: Record<string, FurnitureType[]> = {
   lights: ["lamp_ceiling", "lamp_downlight", "lamp_spot", "lamp_panel", "lamp_pendant", "lamp_fan", "lamp_floor", "lamp_uplight", "lamp_table", "lamp_wall", "led_strip", "lamp_bollard", "lamp_garden"],
-  living: ["sofa", "sofa_l", "sofa_u", "armchair", "stool", "coffee_table", "tv_board", "tv_wall", "sideboard", "shelf", "plant", "rug", "neon_sign", "christmas_tree"],
+  living: ["sofa", "sofa_l", "sofa_u", "armchair", "stool", "coffee_table", "tv_board", "tv_wall", "sideboard", "shelf", "plant", "rug", "neon_sign", "christmas_tree", "fairy_lights"],
   dining: ["table", "table_round", "chair", "bench", "corner_bench", "bar_stool"],
   kitchen: ["kitchen", "kitchen_wall", "kitchen_tall", "island", "worktop", "sink", "stove", "dishwasher", "fridge"],
   sleeping: ["bed", "bunk_bed", "nightstand", "wardrobe", "dresser"],
@@ -1791,6 +1792,9 @@ export function builtinBase(f: Pick<Furniture, "type" | "h"> & { variant?: strin
     case "neon_sign":
       // a neon sign hangs on the wall, its middle at 1.6 m
       return Math.max(0, 1.6 - f.h / 2);
+    case "fairy_lights":
+      // the wire is a little lower than a usual window top
+      return Math.max(0, 2.1 - f.h);
     case "radiator":
       return 0.12;
     case "ac_unit":
@@ -1897,6 +1901,7 @@ export const ELECTRIC_FURNITURE = new Set<string>([
   "tv_wall",
   "neon_sign",
   "christmas_tree",
+  "fairy_lights",
   "desk",
   "fridge",
   "fridge_smart",
@@ -1976,6 +1981,7 @@ export const FURNITURE_SIZE: Record<FurnitureType, [number, number, number]> = {
   // a neon sign on its dark acrylic plate
   neon_sign: [0.9, 0.03, 0.32],
   christmas_tree: [0.85, 0.85, 1.8],
+  fairy_lights: [2, 0.04, 0.5],
   // a single plate; more gangs make it wider (gangPlateWidth)
   wall_switch: [0.085, 0.012, 0.085],
   wall_socket: [0.085, 0.014, 0.085],

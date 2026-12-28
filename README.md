@@ -19,7 +19,7 @@ independent, modified copy, not the official product. If you like the map, suppo
 | [Weather around the house](docs/card-options.md#weather): rain, snow, clouds, lightning | With a Pro key | Included |
 | [Weather panel](docs/card-options.md#weather_panel): outside, inside, the next hours | No | Your weather service, your sensor |
 | [Rooms that the robot vacuum cleaned](docs/robot.md), in colors | No | Yes |
-| [Christmas tree](docs/christmas-tree.md) with lights that blink | In a pack that needs an account | Included |
+| [Christmas tree and fairy lights](docs/christmas-tree.md) that blink with their outlet | In a pack that needs an account | Included |
 | [Light through a thin curtain](docs/card-options.md#sheer_covers), behind it a blackout | Each curtain is opaque | A weak light by day |
 | [Scenes on a lit TV](docs/card-options.md#tv_screens) | A plain light | Nine small moving scenes, or the plain light |
 | [The moon](docs/card-options.md#moon) | Right phase, invented place | Real place, rise and set, name of the phase, light through the windows |
@@ -64,7 +64,7 @@ Do you already have NeonPlan 3D? Your plan and your cards stay:
 | [Card options](docs/card-options.md) | The energy panel, the weather, the moon, thin curtains, and the colors of the robot |
 | [Time travel](docs/time-travel.md) | Use it, the days of the recorder, the time zone |
 | [Robot vacuum](docs/robot.md) | Requirements, steps, another brand |
-| [Christmas tree](docs/christmas-tree.md) | Put it in the plan, link its outlet |
+| [Christmas](docs/christmas-tree.md) | Put the tree and the fairy lights in the plan, link their outlets |
 | [Privacy](docs/privacy.md) | What the map contacts, and how to check it |
 | [Problems and solutions](docs/troubleshooting.md) | Common problems, and how to report one |
 | [Manual of the original](docs/upstream/manual.md) | The editor, and each other option |

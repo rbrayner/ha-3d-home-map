@@ -203,6 +203,8 @@ export function furnitureSymbol(type: string, w: number, d: number): Part[] | ty
     }
     case "lamp_wall":
       return [rect(-w / 2, -d / 2, w / 2, -d / 2 + 0.03, "fp3d-sym-fill"), ellipse(0, 0.01, w * 0.4, d * 0.4)];
+    case "fairy_lights":
+      return [line(-w / 2, 0, w / 2, 0, "fp3d-sym-strong"), ...Array.from({ length: 5 }, (_, i) => circle(((i - 2) * w) / 5, 0, 0.04))];
     case "led_strip":
       return [line(-w / 2, 0, w / 2, 0, "fp3d-sym-strong")];
     case "wall_switch":

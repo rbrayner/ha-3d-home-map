@@ -92,7 +92,7 @@ Use only the demo house, or invented data such as `light.example`. Never make
 | Path | Content |
 |---|---|
 | `custom_components/neonplan3d/` | The integration, from the original |
-| `frontend/src/` | The map, the editor, and the card. `cleaned.ts`, `energy-panel.ts`, `weather-panel.ts`, `moon-path.ts`, `viewer/christmas-tree.ts`, `viewer/clouds.ts`, `viewer/lightning.ts`, and `viewer/moon-fx.ts` are ours. |
+| `frontend/src/` | The map, the editor, and the card. `cleaned.ts`, `energy-panel.ts`, `weather-panel.ts`, `moon-path.ts`, `viewer/christmas-tree.ts`, `viewer/fairy-lights.ts`, `viewer/blink-lights.ts`, `viewer/clouds.ts`, `viewer/lightning.ts`, and `viewer/moon-fx.ts` are ours. |
 | `robot/custom_components/robot_room/` | The component for a Xiaomi robot, ours |
 | `preview/` | The demo house: the only house in this repo |
 | `docs/upstream/` | The documents of the original. Do not change them. |

@@ -1,13 +1,9 @@
 // The Christmas tree: a furniture item whose lights blink with an outlet or a light of Home Assistant. The tree
-// itself (treeShape) goes into the floor's geometry like the other furniture. The lights are a group of their own:
-// they change twice a second, and the floor is not built again for them.
+// itself (treeShape) goes into the floor's geometry like the other furniture; its lights are in blink-lights.ts.
 
-import { AdditiveBlending, BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, OctahedronGeometry, Points, PointsMaterial, type Texture } from "three";
-import type { HassEntity } from "../types.ts";
+import { Mesh, MeshBasicMaterial, type Texture } from "three";
+import { BlinkLights, bulbs, LIGHT_COLORS, type Point } from "./blink-lights.ts";
 
-export const LIGHT_COLORS = ["#ff2a2a", "#ffd23a", "#2aff5a", "#3a8cff"] as const;
-export const BLINK_MS = 500;
-const BULB_OFF = "#1c3d2a";
 const STAR_ON = "#ffe680";
 const STAR_OFF = "#6b5a20";
 
@@ -15,8 +11,6 @@ const STAR_OFF = "#6b5a20";
 const TRUNK = 0.1;
 const STAR = 0.05;
 const TIERS = 5;
-
-type Point = [number, number, number];
 
 /** The layers of branches from the ground up: heights, and radii as a share of half the width. */
 export function treeTiers(h: number): { y0: number; y1: number; r0: number; r1: number }[] {
@@ -69,86 +63,16 @@ export function treeLights(w: number, d: number, h: number): Point[][] {
   return sets;
 }
 
-/** Whether the lights are on: with the linked entity, or always with nothing linked. */
-export function treeLit(st: HassEntity | undefined, linked: boolean): boolean {
-  return linked ? st?.state === "on" : true;
-}
-
-/** Small octahedra round the points, as one geometry. */
-function bulbs(points: Point[], r: number): BufferGeometry {
-  const shape = new OctahedronGeometry(r).getAttribute("position").array;
-  const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new Float32BufferAttribute(points.flatMap((p) => Array.from(shape, (value, k) => value + p[k % 3])), 3));
-  return geometry;
-}
-
-export class ChristmasTree {
-  readonly group = new Group();
-  private readonly sets: { bulb: MeshBasicMaterial; halo: Points | null }[];
+export class ChristmasTree extends BlinkLights {
   private readonly star = new MeshBasicMaterial({ color: STAR_OFF });
-  private readonly redraw: () => void;
-  private readonly blink: boolean;
-  private timer: ReturnType<typeof setInterval> | undefined;
-  private readonly resting: () => boolean;
-  private lit = false;
-  private steady: boolean;
-  private step = 0;
 
-  /** `redraw` asks for a frame. Without `blink` (reduced motion), a lit tree is steady,
-   * and also while the view is `resting`: a slow tablet that nobody touches draws nothing. */
-  constructor(size: { w: number; d: number; h: number }, halo: Texture | null, redraw: () => void, blink: boolean, resting: () => boolean = () => false) {
-    this.redraw = redraw;
-    this.blink = blink;
-    this.resting = resting;
-    this.steady = !blink;
-    const lights = treeLights(size.w, size.d, size.h);
-    const r = Math.min(size.w, size.d, size.h / 2) * 0.034;
-    const materials = LIGHT_COLORS.map(() => new MeshBasicMaterial({ color: BULB_OFF }));
-    materials.forEach((material, i) => this.group.add(new Mesh(bulbs(lights[i], r), material)));
-    this.sets = materials.map((bulb, i) => ({ bulb, halo: halo && this.halo(lights[i], LIGHT_COLORS[i], r * 16, halo) }));
+  constructor(size: { w: number; d: number; h: number }, halo: Texture | null, redraw: () => void, blink: boolean, resting?: () => boolean) {
+    super(treeLights(size.w, size.d, size.h), Math.min(size.w, size.d, size.h / 2) * 0.034, halo, redraw, blink, resting);
     this.group.add(new Mesh(bulbs([[0, size.h * (1 - STAR), 0]], size.h * STAR), this.star));
   }
 
-  setLit(on: boolean): void {
-    if (on === this.lit) return;
-    this.lit = on;
-    clearInterval(this.timer);
-    this.timer = on && this.blink ? setInterval(() => this.next(), BLINK_MS) : undefined;
-    this.paint();
-  }
-
-  dispose(): void {
-    clearInterval(this.timer);
-    this.group.removeFromParent();
-    for (const part of this.group.children as (Mesh | Points)[]) {
-      part.geometry.dispose();
-      (part.material as MeshBasicMaterial | PointsMaterial).dispose();
-    }
-  }
-
-  private halo(points: Point[], color: string, size: number, map: Texture): Points {
-    const geometry = new BufferGeometry().setAttribute("position", new Float32BufferAttribute(points.flat(), 3));
-    const halo = new Points(geometry, new PointsMaterial({ size, map, color, transparent: true, depthWrite: false, blending: AdditiveBlending }));
-    halo.visible = false;
-    this.group.add(halo);
-    return halo;
-  }
-
-  private next(): void {
-    const rests = this.resting();
-    if (rests && this.steady) return;
-    this.steady = rests;
-    this.step++;
-    this.paint();
-  }
-
-  private paint(): void {
-    this.sets.forEach(({ bulb, halo }, i) => {
-      const on = this.lit && (this.steady || (i + this.step) % 2 === 0);
-      bulb.color.set(on ? LIGHT_COLORS[i] : BULB_OFF);
-      if (halo) halo.visible = on;
-    });
+  protected paint(): void {
     this.star.color.set(this.lit ? STAR_ON : STAR_OFF);
-    this.redraw();
+    super.paint();
   }
 }

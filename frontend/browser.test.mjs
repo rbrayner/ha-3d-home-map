@@ -112,16 +112,17 @@ test("an outlet, a temperature, and the robot have a past of their own", async (
   await page.close();
 });
 
-test("the Christmas tree is lit when its outlet is on, and dark when it is off", async () => {
+test("the Christmas tree and the fairy lights are lit when their own outlet is on, and dark when it is off", async () => {
   const { page, errors } = await open("");
-  const lit = () => page.evaluate(() => [...window.view().viewer.trees.values()].map(({ tree }) => tree.lit));
-  assert.deepEqual(await lit(), [true]);
+  const lit = () => page.evaluate(() => [...window.view().viewer.blinking.values()].map(({ lights }) => lights.lit));
+  assert.deepEqual(await lit(), [true, true]);
   await page.evaluate(() => {
     const view = window.view();
     view.hass = { ...view.hass, states: { ...view.hass.states, "switch.christmas_tree": { ...view.hass.states["switch.christmas_tree"], state: "off" } } };
   });
   // the view waits for its opening camera movement before it shows a new state
-  await page.waitForFunction(() => [...window.view().viewer.trees.values()].every(({ tree }) => !tree.lit));
+  await page.waitForFunction(() => !window.view().viewer.blinking.get("tree").lights.lit);
+  assert.deepEqual(await lit(), [false, true]);
   assert.deepEqual(errors, []);
   await page.close();
 });

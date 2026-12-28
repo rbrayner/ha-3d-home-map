@@ -4,6 +4,17 @@ A version has two parts: the version of the original, then ours. `4.3.1+home.2` 
 release from NeonPlan 3D 4.3.1. [The changelog of the original](docs/upstream/CHANGELOG.md)
 has the changes before ours.
 
+## 4.3.1+home.6
+
+- A new item in the furniture library:
+  [fairy lights](https://github.com/rbrayner/ha-3d-home-map/blob/main/docs/christmas-tree.md#the-fairy-lights).
+  Strings of different lengths hang from a wire, with lights of four colors that blink while their
+  outlet is on. You set the width, the height, and the place.
+- The library has a section **Christmas**, with the tree and the fairy lights.
+- A light of the tree that is off is not drawn. Before, it was a black point.
+
+`robot_room.zip` has no change.
+
 ## 4.3.1+home.5
 
 - The weather is around the house: rain, snow, clouds at the top of the sky, and in a storm a weak

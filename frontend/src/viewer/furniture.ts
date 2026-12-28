@@ -14,6 +14,7 @@ import type { Floor } from "../model.ts";
 import { ALWAYS, DEG, EDGE_TOP, GeoBuffer, LineBuffer, pushLoft, pushLyingCyl, pushMesh, pushPrism, pushSlab, shade } from "./geo.ts";
 import { hexColor, naturalPalette, palette } from "./palette.ts";
 import { treeShape, treeTiers } from "./christmas-tree.ts";
+import { fairyStrings } from "./fairy-lights.ts";
 import { finishTargetOf, finishTargets } from "../finishes.ts";
 
 const BASE = palette({
@@ -1201,6 +1202,13 @@ function christmasTree(b: Builder, w: number, d: number, h: number): void {
   }
 }
 
+/** The wires; the lights are the viewer's (fairy-lights.ts). */
+const EDGE_WIRE = shade(0x2aff8a, 0.3);
+function fairyLights(b: Builder, w: number, h: number, lift: number): void {
+  b.seg(-w / 2, lift + h, 0, w / 2, lift + h, 0, EDGE_WIRE);
+  for (const { x, y } of fairyStrings(w, h).drops) b.seg(x, lift + h, 0, x, lift + y, 0, EDGE_WIRE);
+}
+
 function rug(b: Builder, w: number, d: number): void {
   b.box(-w / 2, w / 2, 0, 0.012, -d / 2, d / 2, C.fabric, C.fabricTop);
   const i = Math.min(0.12, Math.min(w, d) * 0.08);
@@ -2057,6 +2065,10 @@ function buildModel(buf: GeoBuffer, lines: LineBuffer, shadow: GeoBuffer, f: Fur
       break;
     case "tv_wall":
       tvWall(b, w, d, h);
+      return;
+    case "fairy_lights":
+      // no shadow on the floor
+      fairyLights(b, w, h, builtinBase(f));
       return;
     case "neon_sign": {
       // hangs on the wall at its own height: no shadow on the floor

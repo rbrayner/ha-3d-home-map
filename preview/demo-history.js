@@ -54,6 +54,7 @@ function buildEvents() {
   add("cover.garage_door", start, "closed", { current_position: 0 });
   add("vacuum.robbie", start, "docked");
   add("switch.christmas_tree", start, "off");
+  add("switch.fairy_lights", start, "off");
   add("device_tracker.second_car", start, "home");
   add("lock.van", start, "locked");
   add("alarm_control_panel.house", start, "disarmed");
@@ -75,6 +76,7 @@ function buildEvents() {
     const hurry = back <= 1;
     // the Christmas tree is lit in the evening
     span("switch.christmas_tree", at(day, 17), at(day, 23));
+    span("switch.fairy_lights", at(day, 17), at(day, 23));
     // morning: bedside lamp, bathroom, warm kitchen light from 20 to 60 %, coffee, radio
     light("light.bedside", at(day, 6.3, 3, r), at(day, 6.6, 3, r), { brightness: 51, color_mode: "color_temp", color_temp_kelvin: 2700 });
     span("binary_sensor.bed_left_side", at(day, 6.35, 3, r), at(day, 23.25, 8, r), "off", "on");

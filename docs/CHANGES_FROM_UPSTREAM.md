@@ -78,19 +78,23 @@ unlocks it there. Here it is always on. The only other add-on without a lock is
 - `frontend/src/components/time-bar.ts`: no link to the beta program.
 - `frontend/src/watched.test.ts`: one more test, for locks.
 
-### The Christmas tree
+### The Christmas tree and the fairy lights
 
-A furniture type of our own, `christmas_tree`. Its lights blink while its outlet or light is on.
-The code is in `frontend/src/viewer/christmas-tree.ts`.
+Two furniture types of our own, `christmas_tree` and `fairy_lights`, in a section of their own in the
+library. Their lights blink while their outlet or light is on. The code is in
+`frontend/src/viewer/christmas-tree.ts`, `frontend/src/viewer/fairy-lights.ts`, and
+`frontend/src/viewer/blink-lights.ts`.
 
 - `frontend/src/model.ts`, `frontend/src/library-index.ts`, `frontend/src/voice/targets.ts`,
-  `frontend/src/components/furniture2d.ts`: the type, its size, its place in the library, its
-  words for voice, and its symbol in the plan.
-- `frontend/src/viewer/furniture.ts`, `frontend/src/viewer/furniture.test.ts`: its branches.
-- `frontend/src/viewer/viewer3d.ts`: its lights follow the plan and the entity.
-- `frontend/src/i18n.ts`: its name. The other languages have it in `frontend/lang/`.
-- `preview/demo-data.js`, `preview/demo-history.js`: a tree in the demo house, and its TV has a
-  media player.
+  `frontend/src/components/furniture2d.ts`: the types, their size, their place in the library, their
+  words for voice, and their symbol in the plan. `frontend/src/components/editor.ts` hangs the fairy
+  lights on a wall, and `frontend/src/components/view3d.ts` reads the entities.
+- `frontend/src/viewer/furniture.ts`, `frontend/src/viewer/furniture.test.ts`: the branches, and the
+  wires.
+- `frontend/src/viewer/viewer3d.ts`: the lights follow the plan and the entity.
+- `frontend/src/i18n.ts`: the names. The other languages have them in `frontend/lang/`.
+- `preview/demo-data.js`, `preview/demo-history.js`: a tree and fairy lights in the demo house, and
+  its TV has a media player.
 
 ### The rooms that a robot cleaned
 
