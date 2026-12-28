@@ -127,6 +127,20 @@ test("the Christmas tree and the fairy lights are lit when their own outlet is o
   await page.close();
 });
 
+test("the color of the Christmas lights is a choice in the editor", async () => {
+  const { page, errors } = await open("");
+  await page.locator("neonplan3d-panel").getByRole("tab", { name: "Editor" }).click();
+  const editor = page.locator("fp3d-editor");
+  await editor.waitFor();
+  await editor.evaluate((el) => el.selectFrom3d("furniture", "fairy"));
+  const color = editor.getByLabel("Color of the lights");
+  assert.equal(await color.inputValue(), "");
+  await color.selectOption({ label: "Warm white" });
+  assert.equal(await editor.evaluate((el) => el.floor.furniture.find((f) => f.id === "fairy").variant), "warm");
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
 test("a lit TV shows a moving scene with the option, and a dark one nothing", async () => {
   const { page, errors } = await open("card");
   const count = (n) => page.waitForFunction((n) => window.view().viewer.tvScenes.size === n, n);

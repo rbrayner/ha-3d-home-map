@@ -88,7 +88,8 @@ library. Their lights blink while their outlet or light is on. The code is in
 - `frontend/src/model.ts`, `frontend/src/library-index.ts`, `frontend/src/voice/targets.ts`,
   `frontend/src/components/furniture2d.ts`: the types, their size, their place in the library, their
   words for voice, and their symbol in the plan. `frontend/src/components/editor.ts` hangs the fairy
-  lights on a wall, and `frontend/src/components/view3d.ts` reads the entities.
+  lights on a wall and has their color (its texts are in `frontend/src/i18n-editor.ts`), and
+  `frontend/src/components/view3d.ts` reads the entities.
 - `frontend/src/viewer/furniture.ts`, `frontend/src/viewer/furniture.test.ts`: the branches, and the
   wires.
 - `frontend/src/viewer/viewer3d.ts`: the lights follow the plan and the entity.

@@ -6018,7 +6018,7 @@ export class FloorplanViewer {
         if (f.type !== "christmas_tree" && f.type !== "fairy_lights") continue;
         seen.add(f.id);
         const base = mountBase(fv.floor, f);
-        const sig = [f.x, f.z, f.rotation, f.w, f.d, f.h, base].join("|");
+        const sig = [f.x, f.z, f.rotation, f.w, f.d, f.h, base, f.variant].join("|");
         let entry = this.blinking.get(f.id);
         if (entry && entry.sig !== sig) {
           entry.lights.dispose();

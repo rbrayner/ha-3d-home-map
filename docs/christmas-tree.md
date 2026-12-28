@@ -1,6 +1,6 @@
 # Christmas: the tree and the fairy lights
 
-Two items with red, yellow, green, and blue lights. The lights blink while their outlet is on. In the
+Two items with lights in red, yellow, green, and blue, or all in warm white. The lights blink while their outlet is on. In the
 furniture library, both are in the section **Christmas**.
 
 ## The tree
@@ -30,6 +30,11 @@ A wire with strings of different lengths that hang from it: for a window, a wall
 
 The default size is 2 × 0.04 × 0.5 m. To go around a corner, use one item for each side, with the same
 entity.
+
+## The color of the lights
+
+Select the item in the edit mode. **Color of the lights** has two values: **Four colors** (the
+default), and **Warm white**. Each item has its own.
 
 ## When they blink
 

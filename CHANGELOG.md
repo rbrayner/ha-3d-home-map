@@ -11,6 +11,7 @@ has the changes before ours.
   Strings of different lengths hang from a wire, with lights of four colors that blink while their
   outlet is on. You set the width, the height, and the place.
 - The library has a section **Christmas**, with the tree and the fairy lights.
+- The lights of the tree and the fairy lights are in four colors, or all in warm white.
 - A light of the tree that is off is not drawn. Before, it was a black point.
 
 `robot_room.zip` has no change.

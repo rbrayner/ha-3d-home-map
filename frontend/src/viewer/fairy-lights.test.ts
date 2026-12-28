@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 import type { Mesh, MeshBasicMaterial } from "three";
 import { builtinBase, type Furniture } from "../model.ts";
-import { BLINK_MS, LIGHT_COLORS } from "./blink-lights.ts";
+import { BLINK_MS, LIGHT_COLORS, WARM, WARM_WHITE } from "./blink-lights.ts";
+import { ChristmasTree } from "./christmas-tree.ts";
 import { FairyLights, fairyStrings } from "./fairy-lights.ts";
 import { pushFurniture } from "./furniture.ts";
 import { GeoBuffer, LineBuffer } from "./geo.ts";
@@ -59,6 +60,16 @@ test("lit strings blink in color, and dark strings ask for no frame", () => {
   assert.equal(frames, dark);
   lights.dispose();
   mock.timers.reset();
+});
+
+test("the lights are in four colors, or all warm white", () => {
+  const colors = (variant: string | null) => {
+    const items = [new FairyLights({ ...SIZE, variant }, null, () => undefined, false), new ChristmasTree({ w: 0.8, d: 0.8, h: 1.8, variant }, null, () => undefined, false)];
+    return items.map(({ group }) => [...new Set((group.children as Mesh[]).slice(0, 4).map((m) => `#${(m.material as MeshBasicMaterial).color.getHexString()}`))]);
+  };
+  assert.deepEqual(colors(null), [[...LIGHT_COLORS], [...LIGHT_COLORS]]);
+  assert.deepEqual(colors("unknown"), colors(null));
+  assert.deepEqual(colors(WARM), [[WARM_WHITE], [WARM_WHITE]]);
 });
 
 test("the wires are at the height of the item, and move with it", () => {

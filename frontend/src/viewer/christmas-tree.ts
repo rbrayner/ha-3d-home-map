@@ -66,8 +66,8 @@ export function treeLights(w: number, d: number, h: number): Point[][] {
 export class ChristmasTree extends BlinkLights {
   private readonly star = new MeshBasicMaterial({ color: STAR_OFF });
 
-  constructor(size: { w: number; d: number; h: number }, halo: Texture | null, redraw: () => void, blink: boolean, resting?: () => boolean) {
-    super(treeLights(size.w, size.d, size.h), Math.min(size.w, size.d, size.h / 2) * 0.034, halo, redraw, blink, resting);
+  constructor(size: { w: number; d: number; h: number; variant?: string | null }, halo: Texture | null, redraw: () => void, blink: boolean, resting?: () => boolean) {
+    super(treeLights(size.w, size.d, size.h), Math.min(size.w, size.d, size.h / 2) * 0.034, size.variant, halo, redraw, blink, resting);
     this.group.add(new Mesh(bulbs([[0, size.h * (1 - STAR), 0]], size.h * STAR), this.star));
   }
 

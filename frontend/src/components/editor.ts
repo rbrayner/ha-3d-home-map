@@ -12560,6 +12560,16 @@ export class Fp3dEditor extends LitElement {
             >
           </div>`
         : nothing}
+      ${f.type === "christmas_tree" || f.type === "fairy_lights"
+        ? html`<div class="fp3d-form">
+            <label class="fp3d-field fp3d-wide"
+              >${this.t("xmas_lights")}
+              <select ?disabled=${!admin} @change=${(e: Event) => this.updateFurniture({ variant: (e.target as HTMLSelectElement).value || null })}>
+                ${(["", "warm"] as const).map((v) => html`<option value=${v} ?selected=${(f.variant ?? "") === v}>${this.t(`xmas_lights_${v || "colors"}` as I18nKey)}</option>`)}
+              </select></label
+            >
+          </div>`
+        : nothing}
       ${f.type === "lamp_pendant"
         ? html`<div class="fp3d-form">
             <label class="fp3d-field fp3d-wide"

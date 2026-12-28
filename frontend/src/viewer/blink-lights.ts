@@ -9,7 +9,11 @@ export const BLINK_MS = 500;
 
 export type Point = [number, number, number];
 
-const colorOf = (set: number) => LIGHT_COLORS[set % LIGHT_COLORS.length];
+/** The `variant` of an item whose lights are all warm white, and their color. */
+export const WARM = "warm";
+export const WARM_WHITE = "#ffd48a";
+
+const colorOf = (set: number, variant?: string | null) => (variant === WARM ? WARM_WHITE : LIGHT_COLORS[set % LIGHT_COLORS.length]);
 
 /** Whether the lights are on: with the linked entity, or always with nothing linked. */
 export function lightsOn(st: HassEntity | undefined, linked: boolean): boolean {
@@ -38,15 +42,15 @@ export class BlinkLights {
 
   /** `redraw` asks for a frame. Without `blink` (reduced motion), the lit lights are steady,
    * and also while the view is `resting`: a slow tablet that nobody touches draws nothing. */
-  constructor(lights: Point[][], r: number, halo: Texture | null, redraw: () => void, blink: boolean, resting: () => boolean = () => false) {
+  constructor(lights: Point[][], r: number, variant: string | null | undefined, halo: Texture | null, redraw: () => void, blink: boolean, resting: () => boolean = () => false) {
     this.redraw = redraw;
     this.blink = blink;
     this.resting = resting;
     this.steady = !blink;
-    const meshes = lights.map((points, i) => new Mesh(bulbs(points, r), new MeshBasicMaterial({ color: colorOf(i) })));
+    const meshes = lights.map((points, i) => new Mesh(bulbs(points, r), new MeshBasicMaterial({ color: colorOf(i, variant) })));
     for (const mesh of meshes) mesh.visible = false;
     this.group.add(...meshes);
-    this.sets = meshes.map((bulb, i) => ({ bulb, halo: halo && this.halo(lights[i], colorOf(i), r * 16, halo) }));
+    this.sets = meshes.map((bulb, i) => ({ bulb, halo: halo && this.halo(lights[i], colorOf(i, variant), r * 16, halo) }));
   }
 
   setLit(on: boolean): void {

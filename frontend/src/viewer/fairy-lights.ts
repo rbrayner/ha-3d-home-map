@@ -36,7 +36,7 @@ export function fairyStrings(w: number, h: number): { drops: { x: number; y: num
 }
 
 export class FairyLights extends BlinkLights {
-  constructor(size: { w: number; h: number }, halo: Texture | null, redraw: () => void, blink: boolean, resting?: () => boolean) {
-    super(fairyStrings(size.w, size.h).sets, RADIUS, halo, redraw, blink, resting);
+  constructor(size: { w: number; h: number; variant?: string | null }, halo: Texture | null, redraw: () => void, blink: boolean, resting?: () => boolean) {
+    super(fairyStrings(size.w, size.h).sets, RADIUS, size.variant, halo, redraw, blink, resting);
   }
 }
