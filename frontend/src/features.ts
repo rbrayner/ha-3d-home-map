@@ -14,7 +14,7 @@ export const FEATURES: readonly Feature[] = ["camera_cockpit", "weather", "scree
  */
 export const FUN: readonly Feature[] = ["fun_pets", "fun_halloween", "fun_winter"];
 /** Add-ons of the original that need no pack in this project. */
-const FREE: readonly Feature[] = ["time_travel"];
+const FREE: readonly Feature[] = ["time_travel", "weather"];
 /** Free features built but not released yet (no pack unlocks them; only the lab switch shows them). */
 export type FreeFeature = "diagnostics" | "locate" | "room_bar";
 export type Gated = Feature | FreeFeature;

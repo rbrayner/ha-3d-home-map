@@ -315,6 +315,7 @@ export interface WeatherView {
   fog: number;
   cloud: number;
   wind: number;
+  lightning?: boolean;
   sky: [number, number, number];
   /** Whether the sun or moon disc shows. */
   disc?: boolean;
@@ -2940,7 +2941,7 @@ export class FloorplanViewer {
     const now = new Date();
     const input = off
       ? null
-      : { sun: this.sun, north: b.settings.north ?? 0, cloud: w?.cloud ?? 0, wind: w?.wind ?? 0, mode: mode as "full" | "overlay", date: now, moon: this.moonWanted && !this.moonOn() };
+      : { sun: this.sun, north: b.settings.north ?? 0, cloud: w?.cloud ?? 0, wind: w?.wind ?? 0, lightning: !!w?.lightning, mode: mode as "full" | "overlay", date: now, moon: this.moonWanted && !this.moonOn() };
     // set again only when something changed (the minute keeps the stars turning and the moon's phase current)
     const key = input ? JSON.stringify({ ...input, date: Math.floor(now.getTime() / 60_000), q: this.lowQuality }) : "off";
     if (key === this.skyKey) return;

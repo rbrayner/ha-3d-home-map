@@ -345,7 +345,6 @@ export class Fp3dView3d extends LitElement {
     weather: { type: Boolean },
     sunFx: { attribute: false },
     weatherEntityId: { attribute: false },
-    _flash: { state: true },
     _proHint: { state: true },
     selectedFurniture: { attribute: false },
     selectedSet: { attribute: false },
@@ -536,11 +535,8 @@ export class Fp3dView3d extends LitElement {
   declare sunFx: boolean;
   /** The weather entity to use (null: the first one). */
   declare weatherEntityId: string | null;
-  /** A lightning flash lights the stage for a moment. */
-  private declare _flash: boolean;
   /** A Pro feature was asked for without the Pro pack: a hint with the shop link. */
   private declare _proHint: Feature | null;
-  private flashTimer: ReturnType<typeof setTimeout> | undefined;
   private cloud = 0;
   /** The sun's way today, worked out once a day (see sunPathToday). */
   private sunPathKey = "";
@@ -869,7 +865,6 @@ export class Fp3dView3d extends LitElement {
     this.weather = true;
     this.sunFx = true;
     this.weatherEntityId = null;
-    this._flash = false;
     this._proHint = null;
     this.showEnergy = true;
     this.flows = null;
@@ -1070,8 +1065,6 @@ export class Fp3dView3d extends LitElement {
     this.holoIds = "";
     // the room tint goes to the next viewer again (#1105)
     this.tintSig = "";
-    clearTimeout(this.flashTimer);
-    this.flashTimer = undefined;
     clearTimeout(this.infoTimer);
     this.viewer?.dispose();
     this.viewer = null;
@@ -1923,7 +1916,6 @@ export class Fp3dView3d extends LitElement {
     // with the feature on, the viewer always gets the weather (the sun and moon disc shows on clear days too)
     const disc = weather ? weather.sky : (b.settings.weather_effects ?? ["sky"]).includes("sky");
     v.setWeather(this.weather && !this.dimmed && hasFeature("weather") ? { ...(weather ?? { rain: 0, snow: 0, fog: 0, cloud: 0, wind: 0 }), sky: this.skyColor(), disc } : null);
-    this.watchLightning(!!weather?.lightning);
     this.applyTint();
     const hasEnergy = summary.grid !== null || summary.solar !== null || summary.battery !== null || summary.tariff !== null;
     const energy = hasEnergy ? summary : null;
@@ -6819,26 +6811,6 @@ export class Fp3dView3d extends LitElement {
     return stage.night[0].map((v, i) => Math.round(v + (stage.day[0][i] - v) * sky)) as [number, number, number];
   }
 
-  /** While a storm is reported the stage flashes now and then. */
-  private watchLightning(on: boolean): void {
-    if (!on) {
-      clearTimeout(this.flashTimer);
-      this.flashTimer = undefined;
-      return;
-    }
-    if (this.flashTimer) return;
-    const next = () => {
-      this.flashTimer = setTimeout(() => {
-        if (!document.hidden) {
-          this._flash = true;
-          setTimeout(() => (this._flash = false), 140);
-        }
-        next();
-      }, 5000 + Math.random() * 9000);
-    };
-    next();
-  }
-
   protected render() {
     const sky = this._sky;
     const mix = (a: number[], b: number[]) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * sky)).join(",")})`;
@@ -6852,7 +6824,7 @@ export class Fp3dView3d extends LitElement {
       @touchstart=${this.keepTouch}
       @touchmove=${this.keepTouch}
       @touchend=${this.keepTouch}
-      class="fp3d-stage ${this.effectiveTheme() === "day" ? "fp3d-bright" : ""} ${this.roomLabels ? "" : "fp3d-no-room-names"} ${this._low ? "fp3d-low" : ""} ${this.panelOpen ? "fp3d-panel-open" : ""} ${this.controlsRight ? "fp3d-side-right" : ""} ${this._alerts.length ? "fp3d-has-alerts" : ""} ${this._through ? "fp3d-through-on" : ""} ${this._flash ? "fp3d-flash" : ""} ${this.replay ? "fp3d-replay" : ""} ${this._spotHint ? "fp3d-picking" : ""}"
+      class="fp3d-stage ${this.effectiveTheme() === "day" ? "fp3d-bright" : ""} ${this.roomLabels ? "" : "fp3d-no-room-names"} ${this._low ? "fp3d-low" : ""} ${this.panelOpen ? "fp3d-panel-open" : ""} ${this.controlsRight ? "fp3d-side-right" : ""} ${this._alerts.length ? "fp3d-has-alerts" : ""} ${this._through ? "fp3d-through-on" : ""} ${this.replay ? "fp3d-replay" : ""} ${this._spotHint ? "fp3d-picking" : ""}"
       style=${style}
     >
       ${this.renderZoomBackground()}
@@ -7138,13 +7110,13 @@ export class Fp3dView3d extends LitElement {
       }
       .fp3d-alert-banner {
         position: absolute;
-        left: 50%;
+        left: calc(50% + var(--fp3d-top-left, 0px) / 2);
         top: 10px;
         transform: translateX(-50%);
         display: flex;
         justify-content: center;
         gap: 6px;
-        max-width: calc(100% - 24px);
+        max-width: calc(100% - 24px - var(--fp3d-top-left, 0px));
         z-index: 4;
       }
       .fp3d-alert {
@@ -8681,14 +8653,6 @@ export class Fp3dView3d extends LitElement {
       .fp3d-pro a {
         text-decoration: none;
       }
-      .fp3d-flash::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        z-index: 3;
-        background: rgba(225, 238, 255, 0.4);
-        pointer-events: none;
-      }
       .fp3d-through-img {
         position: absolute;
         inset: 0;
@@ -9335,12 +9299,12 @@ export class Fp3dView3d extends LitElement {
       }
       .fp3d-energy {
         position: absolute;
-        left: 12px;
+        left: calc(12px + var(--fp3d-top-left, 0px));
         top: 10px;
         display: flex;
         flex-wrap: wrap;
         gap: 6px;
-        max-width: calc(100% - 24px);
+        max-width: calc(100% - 24px - var(--fp3d-top-left, 0px));
         pointer-events: none;
       }
       .fp3d-energy-item {

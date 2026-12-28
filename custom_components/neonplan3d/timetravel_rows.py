@@ -24,7 +24,7 @@ ATTR_KEEP: dict[str, tuple[str, ...]] = {
     "cover": ("current_position", "current_tilt_position"),
     "climate": ("hvac_action", "current_temperature", "temperature"),
     "media_player": ("media_title", "media_artist", "app_name", "source", "volume_level"),
-    "weather": ("cloud_coverage", "wind_speed", "wind_speed_unit"),
+    "weather": ("cloud_coverage", "wind_speed", "wind_speed_unit", "temperature", "humidity"),
     # the room a robot reports (some integrations only have it as an attribute)
     "vacuum": ("current_room",),
     # not a domain: a sensor that tells the rooms that a robot cleaned (docs/robot.md)
@@ -62,7 +62,7 @@ def quantise(key: str, value: Any) -> Any:
         return max(0, min(255, round(round(number / 255 * 50) * 2 * 255 / 100)))
     if key == "color_temp_kelvin":
         return round(number / 50) * 50
-    if key in ("current_position", "current_tilt_position", "cloud_coverage"):
+    if key in ("current_position", "current_tilt_position", "cloud_coverage", "humidity"):
         return round(number)
     if key == "volume_level":
         return round(round(number * 20) / 20, 2)

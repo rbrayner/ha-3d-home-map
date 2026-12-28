@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { FEATURES, hasFeature, unlockedFeatures } from "./features.ts";
 
 test("features come from installed packs that list them; unknown names are ignored", () => {
-  assert.deepEqual([...unlockedFeatures([])], ["time_travel"]);
+  assert.deepEqual([...unlockedFeatures([])], ["time_travel", "weather"]);
   const packs = [{ features: ["weather", "teleport"] }, { features: undefined }, { features: ["camera_cockpit"] }];
   assert.deepEqual([...unlockedFeatures(packs)].sort(), ["camera_cockpit", "time_travel", "weather"]);
   assert.equal(hasFeature("screens", [{ features: ["screens"] }]), true);
@@ -12,9 +12,9 @@ test("features come from installed packs that list them; unknown names are ignor
   assert.equal(hasFeature("camera_cockpit", [{ features: ["weather"] }]), false);
 });
 
-test("time travel has no lock, and the other add-ons keep theirs", () => {
-  assert.equal(hasFeature("time_travel", []), true);
-  for (const feature of FEATURES) if (feature !== "time_travel") assert.equal(hasFeature(feature, []), false, feature);
+test("time travel and the weather have no lock, and the other add-ons keep theirs", () => {
+  const free = ["time_travel", "weather"];
+  for (const feature of FEATURES) assert.equal(hasFeature(feature, []), free.includes(feature), feature);
 });
 
 

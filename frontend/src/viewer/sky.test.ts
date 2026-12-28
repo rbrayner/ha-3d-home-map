@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cloudBanks, dayLight, moonPhase, skyColors, starField, sunsetGlow } from "./sky.ts";
+import { dayLight, moonPhase, skyColors, starField, sunsetGlow } from "./sky.ts";
 
 test("the sky's day light follows the sun: night below −8°, full day above 10°", () => {
   assert.equal(dayLight(null), 0);
@@ -36,8 +36,7 @@ test("the moon's phase: new moon on 2000-01-06, full moon about 14.8 days later,
   assert.ok(Math.abs(p - 0.5) < 0.05, String(p));
 });
 
-test("stars and clouds are the same on every start and lie in the sky", () => {
+test("stars are the same on every start and lie in the sky", () => {
   assert.deepEqual(starField(20), starField(20));
   for (const s of starField(200)) assert.ok(s.el > 0 && s.el <= 90 && s.az >= 0 && s.az < 360);
-  for (const c of cloudBanks(30)) assert.ok(c.el >= 6 && c.el <= 32);
 });

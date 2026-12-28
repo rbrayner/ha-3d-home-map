@@ -29,7 +29,7 @@ in the storage of Home Assistant, but nothing reads it.
 ## Go back to the original
 
 1. Remove each Christmas tree from your plan. The original does not know it.
-2. Remove these options from your cards: `energy_panel`, `cleaning`, and `moon`. Also remove
+2. Remove these options from your cards: `energy_panel`, `weather_panel`, `cleaning`, and `moon`. Also remove
    `cleaning` from `controls` and from `heatmap`.
 3. Delete the directory, and install the original.
 

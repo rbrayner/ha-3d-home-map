@@ -228,7 +228,7 @@ const DEVICES = [
   entity("switch.van_climate", "garage", "on", { friendly_name: "Van climate" }),
   entity("sensor.garage_vehicle_type", "garage", "van", { friendly_name: "Garage vehicle type" }),
   entity("device_tracker.second_car", null, "not_home", { friendly_name: "Second car" }),
-  entity("weather.home", null, "sunny", { friendly_name: "Weather" }),
+  entity("weather.home", null, "sunny", { friendly_name: "Weather", temperature: 24.1, temperature_unit: "°C", humidity: 58, wind_speed: 11, wind_speed_unit: "km/h", supported_features: 2 }),
   entity("alarm_control_panel.house", null, "disarmed", { friendly_name: "Alarm" }),
   entity("scene.living_room_cinema", "living_room", "unknown", { friendly_name: "Living room cinema" }),
   entity("scene.living_room_reading", "living_room", "unknown", { friendly_name: "Living room reading" }),

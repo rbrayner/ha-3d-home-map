@@ -22,6 +22,13 @@ energy_panel:
   price: 0.32
   navigate: /energy
 
+weather_entity: weather.example_home
+weather_panel:
+  inside: sensor.example_living_room_temperature
+  inside_name: Living room
+  # Your own sensor. Without it, the temperature of the weather entity.
+  outside: sensor.example_garden_temperature
+
 # The symbol of the robot is lit, except in these states.
 idle_states:
   sensor.example_robot_status: ["On the dock"]

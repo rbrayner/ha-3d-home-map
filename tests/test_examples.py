@@ -29,9 +29,11 @@ CHECK = """
 import { readFileSync } from "node:fs";
 import { cleaningOptions } from "./src/cleaned.ts";
 import { energyPanelOptions } from "./src/energy-panel.ts";
+import { weatherPanelOptions } from "./src/weather-panel.ts";
 const card = JSON.parse(process.argv[1]);
 cleaningOptions(card.cleaning);
 energyPanelOptions(card.energy_panel);
+weatherPanelOptions(card.weather_panel);
 const source = readFileSync("src/card-config.ts", "utf8");
 const known = (key) => key === "type" || source.includes(`  ${key}?: `);
 const unknown = Object.keys(card).filter((key) => !known(key));

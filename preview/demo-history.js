@@ -57,7 +57,7 @@ function buildEvents() {
   add("device_tracker.second_car", start, "home");
   add("lock.van", start, "locked");
   add("alarm_control_panel.house", start, "disarmed");
-  add("weather.home", start, "clear-night", { cloud_coverage: 10, wind_speed: 6, wind_speed_unit: "km/h" });
+  add("weather.home", start, "clear-night", { temperature: 14, humidity: 60, cloud_coverage: 10, wind_speed: 6, wind_speed_unit: "km/h" });
   add("media_player.tv", start, "off");
   add("media_player.kitchen_speaker", start, "idle", { volume_level: 0.45 });
   add("media_player.bath_speaker", start, "idle", { volume_level: 0.3 });
@@ -156,13 +156,13 @@ function buildEvents() {
     light("light.desk", at(day, 13.2, 5, r), at(day, 16.8, 5, r), { brightness: 200, color_mode: "color_temp", color_temp_kelvin: 4500 });
     // the bathroom window open in the afternoon; at three a shower comes down for forty minutes
     span("binary_sensor.bath_window", at(day, 14.5, 4, r), at(day, 16.0, 4, r));
-    add("weather.home", day + 7 * 3600000, "partlycloudy", { cloud_coverage: 40, wind_speed: 9, wind_speed_unit: "km/h" });
-    add("weather.home", day + 11 * 3600000, "sunny", { cloud_coverage: 15, wind_speed: 11, wind_speed_unit: "km/h" });
-    add("weather.home", day + 14.5 * 3600000, "cloudy", { cloud_coverage: 80, wind_speed: 18, wind_speed_unit: "km/h" });
-    add("weather.home", day + 15 * 3600000, "rainy", { cloud_coverage: 95, wind_speed: 22, wind_speed_unit: "km/h" });
-    add("weather.home", day + (15 + 40 / 60) * 3600000, "cloudy", { cloud_coverage: 70, wind_speed: 14, wind_speed_unit: "km/h" });
-    add("weather.home", day + 17 * 3600000, "partlycloudy", { cloud_coverage: 35, wind_speed: 8, wind_speed_unit: "km/h" });
-    add("weather.home", day + 19.5 * 3600000, "clear-night", { cloud_coverage: 10, wind_speed: 5, wind_speed_unit: "km/h" });
+    add("weather.home", day + 7 * 3600000, "partlycloudy", { temperature: 19, humidity: 60, cloud_coverage: 40, wind_speed: 9, wind_speed_unit: "km/h" });
+    add("weather.home", day + 11 * 3600000, "sunny", { temperature: 24, humidity: 60, cloud_coverage: 15, wind_speed: 11, wind_speed_unit: "km/h" });
+    add("weather.home", day + 14.5 * 3600000, "cloudy", { temperature: 20, humidity: 60, cloud_coverage: 80, wind_speed: 18, wind_speed_unit: "km/h" });
+    add("weather.home", day + 15 * 3600000, "rainy", { temperature: 18, humidity: 60, cloud_coverage: 95, wind_speed: 22, wind_speed_unit: "km/h" });
+    add("weather.home", day + (15 + 40 / 60) * 3600000, "cloudy", { temperature: 18, humidity: 60, cloud_coverage: 70, wind_speed: 14, wind_speed_unit: "km/h" });
+    add("weather.home", day + 17 * 3600000, "partlycloudy", { temperature: 17, humidity: 60, cloud_coverage: 35, wind_speed: 8, wind_speed_unit: "km/h" });
+    add("weather.home", day + 19.5 * 3600000, "clear-night", { temperature: 15, humidity: 60, cloud_coverage: 10, wind_speed: 5, wind_speed_unit: "km/h" });
     // the water sensor in the bathroom on Saturday morning
     if (weekday === 6) span("binary_sensor.bath_leak", at(day, 10 + 5 / 60, 0, r), at(day, 10.4, 0, r));
     // evening: kitchen and dining, children's room, living room, TV from quarter past eight

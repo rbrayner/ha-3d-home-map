@@ -60,7 +60,9 @@ def test_attributes_are_kept_from_the_list_and_rounded() -> None:
         "volume_level": 0.35,
         "media_title": "Song",
     }
-    assert reduce_attributes("weather", {"cloud_coverage": 84.6, "forecast": [1, 2]}) == {"cloud_coverage": 85}
+    assert reduce_attributes(
+        "weather", {"cloud_coverage": 84.6, "temperature": 21.34, "humidity": 60.4, "forecast": [1, 2]}
+    ) == {"cloud_coverage": 85, "temperature": 21.3, "humidity": 60}
     assert reduce_attributes("binary_sensor", {"device_class": "door"}) == {}
     assert reduce_attributes("light", None) == {}
 

@@ -3,6 +3,8 @@
 // plain 2D canvas behind the 3D canvas: the house is not rendered again for it, and on the tablet level it is a still
 // picture that is only redrawn when the view turns.
 import { Vector3, type PerspectiveCamera } from "three";
+import { CloudLayer } from "./clouds.ts";
+import { FLASH_MS, flashLevel, nextStrike, type Strike } from "./lightning.ts";
 
 const DEG = Math.PI / 180;
 
@@ -14,6 +16,8 @@ export interface SkyInput {
   /** Cloud cover 0…1 and wind 0…1 (only with the weather outside; otherwise 0). */
   cloud: number;
   wind: number;
+  /** A storm: lightning in the clouds. */
+  lightning: boolean;
   /** "full": the sky paints its own colours (light and natural looks); "overlay": only stars, moon, glow and clouds over the look's own sky (neon). */
   mode: "full" | "overlay";
   date: Date;
@@ -82,15 +86,9 @@ export function starField(count: number, seed = 7): { az: number; el: number; si
   return out;
 }
 
-/** A fixed set of cloud banks (azimuth, elevation, size); how many show depends on the cloud cover. */
-export function cloudBanks(count: number, seed = 11): { az: number; el: number; w: number; h: number }[] {
-  let s = seed >>> 0;
-  const rnd = () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296);
-  return Array.from({ length: count }, () => ({ az: rnd() * 360, el: 6 + rnd() * 26, w: 14 + rnd() * 22, h: 3 + rnd() * 4 }));
-}
-
 const STARS = starField(170);
-const CLOUDS = cloudBanks(26);
+/** The part of the sky that the picture shows across (degrees). */
+const ACROSS = 110;
 
 export class SkyLayer {
   readonly canvas: HTMLCanvasElement;
@@ -99,6 +97,10 @@ export class SkyLayer {
   private timer: ReturnType<typeof setInterval> | undefined;
   private t0 = performance.now();
   private v = new Vector3();
+  private clouds = new CloudLayer();
+  /** The next lightning, or the one on the screen. */
+  private strike: Strike | null = null;
+  private frameId = 0;
 
   private camera: PerspectiveCamera;
   private still: () => boolean;
@@ -130,20 +132,40 @@ export class SkyLayer {
 
   dispose(): void {
     clearInterval(this.timer);
+    cancelAnimationFrame(this.frameId);
     this.canvas.remove();
   }
 
   /** Twinkling stars and drifting clouds: a few pictures per second, never on the tablet level or in a hidden tab. */
   private animate(): void {
-    const moving = !!this.input && !this.still() && (this.input.cloud > 0.05 || dayLight(this.input.sun?.elevation ?? null) < 0.4);
+    const storm = !!this.input?.lightning && !this.still() && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!storm) this.strike = null;
+    else this.strike ??= nextStrike(performance.now());
+    const moving = !!this.input && !this.still() && (storm || this.input.cloud > 0.05 || dayLight(this.input.sun?.elevation ?? null) < 0.4);
     if (moving && !this.timer) {
       this.timer = setInterval(() => {
-        if (!document.hidden) this.draw();
+        if (document.hidden) return;
+        if (this.strike && performance.now() >= this.strike.at) this.flash();
+        else this.draw();
       }, 125);
     } else if (!moving && this.timer) {
       clearInterval(this.timer);
       this.timer = undefined;
     }
+  }
+
+  /** One lightning, in each frame of the screen. It comes late after a hidden tab: then it starts now. */
+  private flash(): void {
+    if (this.frameId || !this.strike) return;
+    this.strike.at = performance.now();
+    const step = () => {
+      this.frameId = 0;
+      if (!this.strike) return;
+      if (performance.now() - this.strike.at >= FLASH_MS) this.strike = nextStrike(performance.now());
+      else this.frameId = requestAnimationFrame(step);
+      this.draw();
+    };
+    step();
   }
 
   /**
@@ -167,7 +189,7 @@ export class SkyLayer {
   /** A direction in the sky (degrees) on the screen, or null outside the picture's 110° across. */
   private onScreen(az: number, el: number, w: number, frame: { lookAz: number; horizonY: number }, north: number): [number, number] | null {
     let diff = (((az + north - frame.lookAz) % 360) + 540) % 360 - 180;
-    const half = 55;
+    const half = ACROSS / 2;
     if (Math.abs(diff) > half + 10) return null;
     const x = w / 2 + (diff / half) * (w / 2);
     const y = frame.horizonY - (Math.max(-5, el) / 75) * frame.horizonY;
@@ -286,35 +308,47 @@ export class SkyLayer {
       const p = this.onScreen((input.sun.azimuth + phase * 360) % 360, 40 + 0.3 * Math.min(40, Math.max(0, -input.sun.elevation)), w, fr, input.north);
       if (p && p[1] < horizonY) drawMoon(ctx, p[0], p[1], 11 * dpr, phase, (1 - day * 1.8) * (1 - input.cloud * 0.6));
     }
-    // clouds: soft banks that drift with the wind (only with the weather outside)
+    this.drawClouds(ctx, input, w, h, horizonY, fr.lookAz, t, day, glow);
+  }
+
+  /** The clouds at the top of the sky, and the lightning in them (only with the weather outside). */
+  private drawClouds(ctx: CanvasRenderingContext2D, input: SkyInput, w: number, h: number, horizonY: number, lookAz: number, t: number, day: number, glow: number): void {
+    const height = Math.round(Math.min(horizonY * 0.75, h * 0.42));
+    if (height < 8) return;
     if (input.cloud > 0.04) {
-      const n = Math.round(CLOUDS.length * Math.min(1, input.cloud * 1.15));
-      const drift = (t * (0.4 + input.wind * 2.5)) % 360;
+      const full = input.mode === "full";
       // by night the clouds are lit faintly by the moon and the town, so they show on the dark sky
-      const tone: RGB = mixC([92, 104, 138], [236, 240, 246], day);
-      const lit: RGB = mixC(tone, [255, 176, 120], glow * 0.6);
-      for (let i = 0; i < n; i++) {
-        const c = CLOUDS[i];
-        const p = this.onScreen(c.az + drift, c.el, w, fr, input.north);
-        if (!p || p[1] > horizonY + 4 * dpr) continue;
-        // the size on the screen: how far a few degrees reach there
-        const q = this.onScreen(c.az + drift + c.w / 2, c.el, w, fr, input.north);
-        const rx = q ? Math.max(20, Math.abs(q[0] - p[0])) : 60 * dpr;
-        const ry = rx * (c.h / c.w) * 1.6;
-        const a = (input.mode === "full" ? 0.55 : day < 0.3 ? 0.42 : 0.32) * Math.min(1, input.cloud * 1.3);
-        for (let k = -1; k <= 1; k++) {
-          const cx = p[0] + k * rx * 0.45;
-          const cy = p[1] - Math.abs(k) * ry * -0.15;
-          const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, rx * (k === 0 ? 0.75 : 0.55));
-          g.addColorStop(0, css(lit, a));
-          g.addColorStop(1, css(lit, 0));
-          ctx.fillStyle = g;
+      const tone = mixC(mixC([112, 124, 158], full ? [250, 252, 255] : [150, 170, 208], day), [255, 176, 120], glow * 0.45);
+      const drift = (t * (0.15 + input.wind * 0.8)) % 360;
+      this.clouds.draw(ctx, w, height, drift + input.north - lookAz, ACROSS, input.cloud, tone, full ? 0.8 : 0.42);
+    }
+    const level = this.strike ? flashLevel(performance.now() - this.strike.at) : 0;
+    if (!this.strike || level <= 0) return;
+    const x = this.strike.x * w;
+    const y = height * 0.3;
+    this.clouds.flash(ctx, this.canvas, x, y, Math.min(w * 0.24, height * 1.5), level);
+    if (!this.strike.bolt) return;
+    const long = Math.max(20, horizonY * 0.82 - y);
+    const px = Math.max(1, h / 600);
+    ctx.save();
+    ctx.lineJoin = "round";
+    ctx.shadowColor = "#9cc4ff";
+    for (const path of this.strike.bolt) {
+      // a wide weak line, then the thin bright one; both get thinner to the end
+      for (const [width, alpha, blur] of [[path.width * 3.5, 0.16, 10], [path.width, 1, 4]]) {
+        ctx.shadowBlur = blur * px;
+        for (let k = 1; k < path.points.length; k++) {
+          const end = k / path.points.length;
           ctx.beginPath();
-          ctx.ellipse(cx, cy, rx * (k === 0 ? 0.75 : 0.55), ry, 0, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.moveTo(x + path.points[k - 1][0] * long, y + path.points[k - 1][1] * long);
+          ctx.lineTo(x + path.points[k][0] * long, y + path.points[k][1] * long);
+          ctx.lineWidth = width * px * (1 - 0.65 * end);
+          ctx.strokeStyle = `rgba(232,241,255,${path.alpha * alpha * level * (1 - 0.35 * end)})`;
+          ctx.stroke();
         }
       }
     }
+    ctx.restore();
   }
 }
 

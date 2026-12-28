@@ -11,7 +11,7 @@ export const ATTR_KEEP: Record<string, readonly string[]> = {
   cover: ["current_position", "current_tilt_position"],
   climate: ["hvac_action", "current_temperature", "temperature"],
   media_player: ["media_title", "media_artist", "app_name", "source", "volume_level"],
-  weather: ["cloud_coverage", "wind_speed", "wind_speed_unit"],
+  weather: ["cloud_coverage", "wind_speed", "wind_speed_unit", "temperature", "humidity"],
   vacuum: ["current_room"],
   // not a domain: a sensor that tells the rooms that a robot cleaned (docs/robot.md)
   robot_room: ["cleaned", "task_rooms"],
@@ -33,6 +33,7 @@ export function quantiseAttr(key: string, value: unknown): unknown {
     case "current_position":
     case "current_tilt_position":
     case "cloud_coverage":
+    case "humidity":
       return Math.round(value);
     case "volume_level":
       return Math.round(Math.round(value * 20) * 5) / 100;

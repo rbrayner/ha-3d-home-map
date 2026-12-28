@@ -16,6 +16,8 @@ independent, modified copy, not the official product. If you like the map, suppo
 | [Time travel](docs/time-travel.md), up to 7 days | With a Pro key | Included |
 | [Privacy](docs/privacy.md) | Contacts its shop for a key, a trial, or a report | No contact, no key, no account |
 | [Energy panel](docs/card-options.md#energy_panel): power, use, cost, forecast, one to three phases | Other energy views, some with a key | Your sensors, your currency, your price |
+| [Weather around the house](docs/card-options.md#weather): rain, snow, clouds, lightning | With a Pro key | Included |
+| [Weather panel](docs/card-options.md#weather_panel): outside, inside, the next hours | No | Your weather service, your sensor |
 | [Rooms that the robot vacuum cleaned](docs/robot.md), in colors | No | Yes |
 | [Christmas tree](docs/christmas-tree.md) with lights that blink | In a pack that needs an account | Included |
 | [Light through a thin curtain](docs/card-options.md#sheer_covers), behind it a blackout | Each curtain is opaque | A weak light by day |
@@ -59,7 +61,7 @@ Do you already have NeonPlan 3D? Your plan and your cards stay:
 | Guide | Content |
 |---|---|
 | [Install](docs/install.md) | Check the download, change from the original, go back, update, build |
-| [Card options](docs/card-options.md) | The energy panel, the moon, thin curtains, and the colors of the robot |
+| [Card options](docs/card-options.md) | The energy panel, the weather, the moon, thin curtains, and the colors of the robot |
 | [Time travel](docs/time-travel.md) | Use it, the days of the recorder, the time zone |
 | [Robot vacuum](docs/robot.md) | Requirements, steps, another brand |
 | [Christmas tree](docs/christmas-tree.md) | Put it in the plan, link its outlet |
@@ -75,7 +77,7 @@ All options in one place: [`examples/card.yaml`](examples/card.yaml) and
 [**NeonPlan 3D**](https://github.com/Mastershort/neonplan3d) is the more complete product, and we
 recommend it. This project adds only a few things to one of its versions. The original has:
 
-- Pro add-ons, for example for energy, weather, cameras, sound, cars, and the household.
+- Pro add-ons, for example for energy, cameras, sound, cars, and the household.
 - Many packs of furniture, vehicles, and plants, and free fun packs with pets and decorations.
 - New versions first, with support from its author and a [community](https://community.neonplan.app).
 

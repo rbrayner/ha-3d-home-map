@@ -22,6 +22,9 @@ Only an address that you add yourself:
 - A link that you put in the plan or on a button, when you open it.
 - An add-on pack of the original, if you import one. It is code of its own.
 
+The weather comes from Home Assistant. The service that you added there gets the location of your
+home from Home Assistant, not from the map.
+
 A link to the original project opens only when you select it.
 
 ## Check it yourself

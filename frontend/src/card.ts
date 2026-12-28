@@ -14,6 +14,9 @@ import { languageReady, loadLanguage, translate, type I18nKey } from "./i18n.ts"
 import { controls, tokens } from "./styles.ts";
 import "./components/energy-panel.ts";
 import { energyPanelEntities, energyPanelOptions } from "./energy-panel.ts";
+import "./components/weather-panel.ts";
+import { weatherPanelEntities, weatherPanelOptions } from "./weather-panel.ts";
+import { weatherEntity } from "./weather.ts";
 import { cleaningOptions } from "./cleaned.ts";
 import { idleStates } from "./idle-states.ts";
 import { sheerCovers } from "./sheer-covers.ts";
@@ -368,6 +371,7 @@ export class Floorplan3dCard extends LitElement {
     sheerCovers(config.sheer_covers);
     tvScreens(config.tv_screens);
     energyPanelOptions(config.energy_panel);
+    weatherPanelOptions(config.weather_panel);
     this.yaml = config;
     // the floor plan comes first: the template is looked up in it
     if (config.plan !== this.yamlPlan) {
@@ -525,6 +529,11 @@ export class Floorplan3dCard extends LitElement {
       const left = Math.min(...[...(this.shadowRoot?.querySelectorAll<HTMLElement>(".fp3d-card-full") ?? [])].map((el) => el.offsetLeft), Infinity);
       const right = Number.isFinite(left) ? Math.max(104, view.clientWidth - left + 8) : 104;
       if (view.style.getPropertyValue("--fp3d-walk-right") !== `${right}px`) view.style.setProperty("--fp3d-walk-right", `${right}px`);
+      // the warnings and the energy values step aside for the weather panel; on a small card it is below them
+      const weather = this.shadowRoot?.querySelector<HTMLElement>(".fp3d-card-weather");
+      const small = this.offsetWidth < 700;
+      weather?.style.setProperty("top", small ? "62px" : "10px");
+      view.style.setProperty("--fp3d-top-left", weather?.offsetWidth && !small ? `${weather.offsetWidth + 8}px` : "0px");
     }
     // the energy panel ends above the buttons at the bottom, in one row or in more, and above the time bar
     const panel = this.shadowRoot?.querySelector<HTMLElement>(".fp3d-card-energy");
@@ -620,7 +629,7 @@ export class Floorplan3dCard extends LitElement {
               .tvScreens=${this._config?.tv_screens ?? null}
               .moon=${this._config?.moon !== false}
               .moonlight=${this._config?.moonlight !== false}
-              .alsoInHistory=${energyPanelEntities(this._config?.energy_panel ?? null)}
+              .alsoInHistory=${[...energyPanelEntities(this._config?.energy_panel ?? null), ...weatherPanelEntities(this._config?.weather_panel ?? null)]}
               .theme=${this._config?.theme ?? "neon"}
               .zoomStyle=${this._config?.zoom_style ?? null}
               .zoomLate=${this._config?.zoom_late ?? null}
@@ -711,6 +720,16 @@ export class Floorplan3dCard extends LitElement {
                 this._roomId = e.detail.roomId === this._roomId ? null : e.detail.roomId;
               }}
             ></fp3d-room-bar>`
+          : nothing}
+        ${b && c?.weather_panel && this.shownHass && !this._clean && !phone && !this._walking
+          ? html`<fp3d-weather-panel
+              class="fp3d-card-weather"
+              .hass=${this.tt.hass(this.shownHass)}
+              .options=${weatherPanelOptions(c.weather_panel)}
+              .entity=${weatherEntity(this.shownHass, c.weather_entity ?? b.settings.weather_entity)}
+              .replay=${this.tt.session?.replay ?? null}
+              @resize=${() => this.requestUpdate()}
+            ></fp3d-weather-panel>`
           : nothing}
         ${b && c?.energy_panel && this.shownHass && !this._clean && !phone && !this._walking && !(this._roomId && c.room_panel !== false)
           ? html`<fp3d-energy-panel
@@ -861,6 +880,9 @@ export class Floorplan3dCard extends LitElement {
       /* the view's walk button steps aside for the card's own buttons at the top right */
       fp3d-view3d {
         --fp3d-walk-right: 104px;
+      }
+      .fp3d-card-weather {
+        left: 12px;
       }
       .fp3d-card-energy {
         top: 62px;

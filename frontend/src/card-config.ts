@@ -1,6 +1,7 @@
 // Configuration of the dashboard card, shared by the card and its visual editor (a bundle of its own).
 
 import type { EnergyPanelOptions } from "./energy-panel.ts";
+import type { WeatherPanelConfig } from "./weather-panel.ts";
 import type { CleaningOptions } from "./cleaned.ts";
 import type { IdleStates } from "./idle-states.ts";
 import type { SheerCovers } from "./sheer-covers.ts";
@@ -95,6 +96,8 @@ export interface CardConfig {
   sheer_covers?: SheerCovers;
   /** The use and the cost of energy, on the map (docs/card-options.md). */
   energy_panel?: EnergyPanelOptions;
+  /** The weather, and the temperature outside and inside (docs/card-options.md). */
+  weather_panel?: WeatherPanelConfig;
   /**
    * The style: a style id (neon, blueprint, day, focus, synth, cozy, evening, winter, model, pastel, warm), "auto"
    * (Day while the sun is up, Neon at night) or "house" (the house's plan for day, evening and night).

@@ -35,6 +35,8 @@ const CONDITIONS: Record<string, Partial<Omit<WeatherState, "entity" | "conditio
   exceptional: { cloud: 0.5 },
 };
 
+export const WEATHER_CONDITIONS: readonly string[] = Object.keys(CONDITIONS);
+
 /** The weather entity to show: the preferred one when it exists, otherwise the first `weather.*`. */
 export function weatherEntity(hass: HomeAssistant, preferred?: string | null): string | null {
   if (preferred && hass.states[preferred]) return preferred;

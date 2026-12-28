@@ -195,6 +195,61 @@ test("the energy panel shows the values of now and of the past, and calls no ser
   await page.close();
 });
 
+test("the weather panel shows the outside, the inside, and the next hours, and only the past in time travel", async () => {
+  const { page, errors } = await open("card&tt&weather=snowy&temperature=-3");
+  const card = page.locator("neonplan3d-card");
+  const panel = card.locator("fp3d-weather-panel");
+  await panel.getByText("-3°", { exact: true }).waitFor();
+  await panel.getByText("Living room").waitFor();
+  await panel.getByText("Snow", { exact: true }).waitFor();
+  assert.equal(await panel.locator("li").count(), 0);
+  await panel.getByRole("button", { expanded: false }).click();
+  await panel.getByText("Humidity 58%").waitFor();
+  assert.equal(await panel.locator("li").count(), 5);
+
+  await card.getByRole("button", { name: "Time travel" }).click();
+  await page.waitForFunction(() => window.view().replay && window.view().hass.states["weather.home"].state !== "snowy");
+  const past = await page.evaluate(() => window.view().hass.states["weather.home"].attributes.temperature);
+  await panel.getByText(`${past}°`, { exact: true }).waitFor();
+  assert.equal(await panel.locator("li").count(), 0);
+  assert.deepEqual(await page.evaluate(() => window.calls), []);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("the warnings do not cover the weather panel", async () => {
+  const { page } = await open("card&alerts");
+  await page.setViewportSize({ width: 1500, height: 700 });
+  await page.evaluate(() => (window.fp3dCard.style.cssText = "position:fixed;inset:0;z-index:99"));
+  await page.locator(".fp3d-alert-banner").waitFor();
+  await page.waitForFunction(() => {
+    const panel = window.fp3dCard.shadowRoot.querySelector("fp3d-weather-panel").getBoundingClientRect();
+    return panel.width > 0 && panel.right < window.view().shadowRoot.querySelector(".fp3d-alert-banner").getBoundingClientRect().left;
+  });
+  await page.close();
+});
+
+test("a storm has lightning in the sky, and none with less motion", async () => {
+  const { page, errors } = await open("card&weather=lightning-rainy");
+  const strike = () => page.evaluate(() => !!window.view().viewer.sky.strike);
+  const show = () => page.evaluate(() => {
+    window.fp3dCard.setConfig({ ...window.fp3dCard._config, quality: "high" });
+    window.view().viewer.sky.animate();
+  });
+  await show();
+  await page.waitForFunction(() => window.view().viewer.sky.input?.lightning && !window.view().viewer.lowQuality);
+  await show();
+  assert.equal(await strike(), false);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await show();
+  assert.equal(await strike(), true);
+  // the lightning that is due comes, and then a new one waits
+  const next = await page.evaluate(() => (window.view().viewer.sky.strike.at = 0) || performance.now());
+  await page.waitForFunction((now) => window.view().viewer.sky.strike.at > now + 3000, next);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
 test("the moon is at its real place, now and in the past, and an option hides it", async () => {
   const { page, errors } = await open("card&tt");
   const moon = () => page.evaluate(() => window.view().viewer.moonFx.group.getObjectByName("moon")?.position.toArray() ?? null);

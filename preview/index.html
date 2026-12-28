@@ -153,6 +153,12 @@
         states: structuredClone(DEMO_STATES),
         connection: {
           async subscribeMessage(cb, msg) {
+            if (msg.type === "weather/subscribe_forecast") {
+              const { state, attributes } = current.states[msg.entity_id];
+              const hour = Math.floor(Date.now() / 3600000) * 3600000;
+              cb({ type: "hourly", forecast: [1, 2, 3, 4, 5, 6].map((h) => ({ datetime: new Date(hour + h * 3600000).toISOString(), condition: h > 4 ? "partlycloudy" : state, temperature: attributes.temperature - h / 2 })) });
+              return async () => undefined;
+            }
             listeners.set(cb, msg);
             return async () => listeners.delete(cb);
           },
@@ -393,7 +399,7 @@
       if (params.has("weather")) {
         // ?weather=pouring|snowy|fog|lightning-rainy|cloudy… sets the demo weather
         hass.states["weather.home"].state = params.get("weather");
-        hass.states["weather.home"].attributes = { ...hass.states["weather.home"].attributes, cloud_coverage: 85, wind_speed: 25, wind_speed_unit: "km/h" };
+        hass.states["weather.home"].attributes = { ...hass.states["weather.home"].attributes, cloud_coverage: Number(params.get("cloud") ?? 85), temperature: Number(params.get("temperature") ?? 16), wind_speed: 25, wind_speed_unit: "km/h" };
       }
       if (params.has("alerts")) {
         // ?alerts: smoke in the kitchen while it rains on open windows
@@ -418,6 +424,7 @@
           floor: params.get("floor") || "eg",
           flows: false,
           controls: ["walls", "temperature", "cleaning"],
+          weather_panel: { inside: "sensor.living_room_temperature", inside_name: "Living room" },
           energy_panel: {
             power: "sensor.home_power",
             today: "sensor.energy_today",

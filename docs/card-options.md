@@ -54,6 +54,56 @@ energy_panel:
 - On a card narrower than 700 px, the panel starts with only the power. Tap it to open it. The
   phone view of the card does not have it.
 
+## `weather_panel`
+
+The weather and the temperature, at the top left. Closed, the panel has the condition, the
+temperature outside, and the temperature inside. A tap opens it: the humidity, the wind, and the
+next five hours.
+
+![A storm around the demo house, and the weather panel](images/weather.jpg)
+
+```yaml
+type: custom:neonplan3d-card
+weather_entity: weather.example_home
+weather_panel:
+  inside: sensor.example_living_room_temperature
+  inside_name: Living room
+```
+
+| Option | Value |
+|---|---|
+| `inside` | The sensor of the temperature inside. Without it, the panel has only the outside. |
+| `inside_name` | Its name in the panel. Default: the name of the sensor. |
+| `outside` | Your own sensor of the temperature outside. It has priority over the weather entity. |
+
+- `weather_panel: true` shows the panel without a sensor.
+- The condition and the next hours come from `weather_entity`. Default: the entity of the plan, or the
+  first weather entity of Home Assistant.
+- **Which service is it?** The one that you add to Home Assistant, for example
+  [Met.no](https://www.home-assistant.io/integrations/met/), the Norwegian weather institute. It
+  gives a forecast for the location of your home, not a measurement. Home Assistant contacts the
+  service. The map does not.
+- The next hours need a service with an hourly forecast. Without one, the panel does not have them.
+- In time travel, the panel has the values of that moment, and no forecast.
+- The phone view of the card does not have the panel.
+
+## `weather`
+
+The weather is also around the house. In the original, this needs a paid add-on.
+
+| Condition in Home Assistant | On the map |
+|---|---|
+| `cloudy`, `partlycloudy` | Clouds at the top of the sky, and less light from the sun |
+| `rainy`, `pouring`, `hail` | Rain |
+| `snowy`, `snowy-rainy` | Snow, and rain with it for the second |
+| `lightning`, `lightning-rainy` | A weak light in the clouds, and sometimes a thin bolt far away |
+| `fog` | Fog on the ground. Set it to on in the editor first. |
+| `windy`, `windy-variant` | The rain, the snow, and the clouds move faster |
+
+`weather: false` stops all of this (default: `true`). In the editor, **Settings → Weather effects in
+3D** stops each effect alone. With `quality: low`, or on a slow device, only the clouds stay, and
+they do not move. A device that asks for less motion has no lightning.
+
 ## `moon`
 
 The moon is at its real place over the house, in its phase. A silver line is its way, from its

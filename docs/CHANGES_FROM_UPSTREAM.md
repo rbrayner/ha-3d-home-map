@@ -70,7 +70,8 @@ that. We removed the code of both, so that no setting can start a contact.
 ### Time travel without a pack
 
 The code of time travel is in the original, under the same MIT license. A pack from the shop
-unlocks it there. Here it is always on. No other add-on is unlocked.
+unlocks it there. Here it is always on. The only other add-on without a lock is
+[the weather](#the-weather).
 
 - `frontend/src/features.ts`, `frontend/src/features.test.ts`,
   `custom_components/neonplan3d/timetravel_rows.py`, `tests/test_timetravel.py`: no lock.
@@ -128,6 +129,27 @@ The panel uses the function of the original that draws the curve of the day.
 
 - `frontend/src/types.ts`: the currency of Home Assistant. `frontend/src/i18n.ts` has
   `formatPower`, which was in `view3d.ts`.
+
+### The weather
+
+The code of the weather around the house is in the original, under the same MIT license. A pack
+from the shop unlocks it there. Here it is always on.
+
+- `frontend/src/features.ts`, `frontend/src/features.test.ts`: no lock.
+- `frontend/src/viewer/sky.ts`, `frontend/src/viewer/sky.test.ts`: our own clouds
+  (`frontend/src/viewer/clouds.ts`) and lightning (`frontend/src/viewer/lightning.ts`). The original
+  has round clouds near the horizon, and its lightning is a flash of the whole view.
+- `frontend/src/viewer/viewer3d.ts`, `frontend/src/components/view3d.ts`: the sky gets the
+  lightning, and the warnings step aside for the panel.
+
+The card option `weather_panel` is our own (`frontend/src/weather-panel.ts` and
+`frontend/src/components/weather-panel.ts`).
+
+- `frontend/src/card.ts`, `frontend/src/card-config.ts`, `frontend/src/weather.ts`: the option, and
+  the list of the conditions.
+- `frontend/src/i18n.ts`, `frontend/lang/pt.json`: its texts, in English, German, and Portuguese.
+- `frontend/src/timetravel/live.ts`, `custom_components/neonplan3d/timetravel_rows.py`,
+  `tests/test_timetravel.py`: the past has the temperature and the humidity of the weather.
 
 ### The scenes on the screens
 
