@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DECOR_REST_MS, LOW_DECOR_MS, SENSOR_SYNC_MS, decorDelay, lowEndDevice, lowSyncDelay } from "./pace.ts";
+import { DECOR_REST_MS, LOW_DECOR_MS, SENSOR_SYNC_MS, decorDelay, lowEndDevice, lowSyncDelay, slowRemembered } from "./pace.ts";
 import { SLOW_FRAME_MS, SLOW_SAMPLES, slowFrames } from "./pace.ts";
 
 const FIRE_SILK = "Mozilla/5.0 (Linux; Android 9; KFTRWI) AppleWebKit/537.36 (KHTML, like Gecko) Silk/118.3.1 like Chrome/118.0.5993.111 Safari/537.36";
@@ -57,4 +57,18 @@ test("Auto: frame times while turning decide a slow device (#952)", () => {
   // a smooth device with a few long frames (shaders, a sync) stays on the full level
   assert.equal(slowFrames([...Array(n - 20).fill(17), ...Array(20).fill(200)]), false);
   assert.equal(slowFrames(Array(n).fill(SLOW_FRAME_MS)), false);
+});
+
+test("a slow device is remembered for one day, then measured again", () => {
+  const now = Date.UTC(2026, 0, 2, 12);
+  const hours = (n: number) => String(now - n * 3_600_000);
+  assert.equal(slowRemembered(null, now), false);
+  assert.equal(slowRemembered(hours(0), now), true);
+  assert.equal(slowRemembered(hours(23), now), true);
+  assert.equal(slowRemembered(hours(24), now), false);
+  // the original wrote "1", without a time
+  assert.equal(slowRemembered("1", now), false);
+  assert.equal(slowRemembered("text", now), false);
+  // the clock of the device was wrong
+  assert.equal(slowRemembered(hours(-1), now), false);
 });

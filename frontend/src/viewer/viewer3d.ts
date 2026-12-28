@@ -73,7 +73,7 @@ import { buildLightSurface, lightColors, roomIndexAt, shadowed, spillLength, win
 import { buildOpeningParts, CLOSED, type OpeningState } from "./openings.ts";
 import { lightBands, meanLight, windowPlaces } from "./window-light.ts";
 import { circlePath, cleaningPath, crossesOutline, stepRobot, type RobotInfo, type RobotMotion } from "./robot.ts";
-import { decorDelay, lowEndDevice, petDelay, SLOW_KEY, SLOW_SAMPLES, SLOW_WARMUP_MS, slowFrames } from "./pace.ts";
+import { decorDelay, lowEndDevice, petDelay, SLOW_KEY, SLOW_SAMPLES, SLOW_WARMUP_MS, slowFrames, slowRemembered } from "./pace.ts";
 import { dayLight, SkyLayer } from "./sky.ts";
 import { skyLight, type SkyLight } from "./sky-light.ts";
 
@@ -580,7 +580,7 @@ let viewers = 0;
 function measuredSlow(): boolean {
   if (slowHere) return true;
   try {
-    return localStorage.getItem(SLOW_KEY) === "1";
+    return slowRemembered(localStorage.getItem(SLOW_KEY), Date.now());
   } catch {
     return false;
   }
@@ -6858,7 +6858,7 @@ export class FloorplanViewer {
     }
   }
 
-  /** "Auto": a device that turns the view at under 20 frames a second gets the tablet level, and keeps it (#952). */
+  /** "Auto": a device that turns the view at under 20 frames a second gets the tablet level, for one day (#952). */
   private watchSlow(now: number, turning: boolean): void {
     const w = this.slowWatch;
     if (!w) return;
@@ -6876,7 +6876,7 @@ export class FloorplanViewer {
     this.slowWatch = null;
     slowHere = true;
     try {
-      localStorage.setItem(SLOW_KEY, "1");
+      localStorage.setItem(SLOW_KEY, String(Date.now()));
     } catch {
       // nothing remembered: it is measured again next time
     }

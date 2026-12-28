@@ -4,6 +4,14 @@ A version has two parts: the version of the original, then ours. `4.3.1+home.2` 
 release from NeonPlan 3D 4.3.1. [The changelog of the original](docs/upstream/CHANGELOG.md)
 has the changes before ours.
 
+## 4.3.1+home.4
+
+- A device that was slow for a short time, such as with an empty battery, does not keep the low
+  resolution forever. The map measures it again after one day.
+- The guide of the energy panel explains homes with one, two, and three phases.
+
+`robot_room.zip` has no change.
+
 ## 4.3.1+home.3
 
 - A lit TV can show a small moving scene in place of its plain light, with the new option

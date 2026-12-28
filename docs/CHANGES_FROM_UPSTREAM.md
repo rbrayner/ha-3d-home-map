@@ -164,6 +164,9 @@ direction and height, and draws its way over the house, with its rise and set. T
   `frontend/src/components/quick-menu.ts`, `frontend/src/components/room-panel.ts`: a cover, a
   camera, and a person get their picture only from Home Assistant (`frontend/src/picture.ts`).
 - `frontend/src/energy.ts`: the day of a curve can start at the midnight of another time zone.
+- `frontend/src/viewer/pace.ts`, `frontend/src/viewer/pace.test.ts`,
+  `frontend/src/viewer/viewer3d.ts`: with `quality: auto`, a device that was slow one time keeps
+  the low resolution for one day. Before, it kept it forever.
 - `frontend/build.mjs`: writes the licenses of the packages that are in the built files. The limit
   of the 3D file is 950 KB.
 

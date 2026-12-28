@@ -44,7 +44,7 @@ export function lowEndDevice(ua: string, memory: number | undefined, cores: numb
 /**
  * "Auto" also watches how the view turns: while a finger turns it, the time between frames is measured, and when half
  * of them take longer than SLOW_FRAME_MS (under 20 frames a second – a slow wall tablet whose core count and memory
- * look strong, #952) the device gets the tablet level, now and from then on.
+ * look strong, #952) the device gets the tablet level, for one day (see slowRemembered).
  */
 export const SLOW_FRAME_MS = 50;
 /** Frames measured before deciding (about five seconds of turning on a slow device). */
@@ -59,8 +59,18 @@ export function slowFrames(ms: readonly number[]): boolean {
   return sorted[Math.floor(sorted.length / 2)] > SLOW_FRAME_MS;
 }
 
-/** Where "this device is slow" is remembered (per browser). */
+/** Where the time of "this device is slow" is remembered (per browser). */
 export const SLOW_KEY = "neonplan3d.slow_device";
+const SLOW_DAY_MS = 86_400_000;
+
+/**
+ * Whether the remembered time (ms) is less than a day old. A computer can be slow for some minutes, such as with an
+ * empty battery: the next day it is measured again. The "1" of the original has no time, so it does not count.
+ */
+export function slowRemembered(stored: string | null, now: number): boolean {
+  const age = now - Number(stored ?? NaN);
+  return age >= 0 && age < SLOW_DAY_MS;
+}
 
 /** Tablet level: a change of measured values alone (power, temperature …) reaches the 3D view at most this often. */
 export const SENSOR_SYNC_MS = 2000;
