@@ -4,7 +4,7 @@
 import { formatNumber, translate, type I18nKey } from "./i18n.ts";
 import type { HassEntity, HomeAssistant } from "./types.ts";
 import { hourCycle } from "./units.ts";
-import { WEATHER_CONDITIONS } from "./weather.ts";
+import { measuredCondition, WEATHER_CONDITIONS } from "./weather.ts";
 
 /** The card option `weather_panel`: `true`, or the sensors to use. */
 export interface WeatherPanelOptions {
@@ -92,11 +92,12 @@ function conditionName(hass: HomeAssistant, condition: string | null | undefined
   return condition && WEATHER_CONDITIONS.includes(condition) ? translate(hass, `wx_${condition.replace("-", "_")}` as I18nKey) : null;
 }
 
-export function weatherPanelModel(hass: HomeAssistant, options: WeatherPanelOptions, weatherId: string | null): WeatherPanelModel | null {
+export function weatherPanelModel(hass: HomeAssistant, options: WeatherPanelOptions, weatherId: string | null, rainId?: string | null): WeatherPanelModel | null {
   const state = (id: string | null | undefined): HassEntity | undefined => (id ? hass.states[id] : undefined);
   const weather = state(weatherId);
   const attrs = weather?.attributes ?? {};
-  const condition = conditionName(hass, weather?.state);
+  const now = weather ? measuredCondition(hass, weather.state, rainId) : null;
+  const condition = conditionName(hass, now);
   const room = state(options.inside);
   const value = degrees(hass, room?.state);
   const inside = value === null ? null : { name: options.inside_name ?? String(room?.attributes.friendly_name ?? options.inside), value };
@@ -107,7 +108,7 @@ export function weatherPanelModel(hass: HomeAssistant, options: WeatherPanelOpti
   if (typeof attrs.wind_speed === "number") details.push(`${translate(hass, "wx_wind")} ${formatNumber(hass, attrs.wind_speed, 0)} ${String(attrs.wind_speed_unit ?? "")}`.trim());
   return {
     condition,
-    icon: condition && weather ? weatherIcon(weather.state) : null,
+    icon: condition && now ? weatherIcon(now) : null,
     outside,
     inside,
     details,

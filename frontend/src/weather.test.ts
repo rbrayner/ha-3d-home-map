@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { HomeAssistant } from "./types.ts";
-import { limitEffects, weatherActive, weatherEntity, weatherState } from "./weather.ts";
+import { limitEffects, measuredCondition, WEATHER_CONDITIONS, weatherActive, weatherEntity, weatherState } from "./weather.ts";
 
 function hassWith(state: string, attributes: Record<string, unknown> = {}): HomeAssistant {
   return {
@@ -65,4 +65,28 @@ test("a weather station's rain: sensor on/off, rain rate in mm/h or in/h (D407)"
   assert.equal(stationRain(hass({ "sensor.rate": { state: "0.05", attributes: { unit_of_measurement: "mm/h" } } }), "sensor.rate"), 0);
   assert.ok(stationRain(hass({ "sensor.rate": { state: "0.2", attributes: { unit_of_measurement: "in/h" } } }), "sensor.rate")! > 0.5);
   assert.equal(stationRain(hass({}), "sensor.weg"), null);
+});
+
+test("a rain sensor corrects the rain of the condition, and nothing else", () => {
+  const measured = (condition: string, rain: string | null) => {
+    const hass = { states: { "weather.home": { entity_id: "weather.home", state: condition, attributes: {} } } } as unknown as HomeAssistant;
+    if (rain !== null) hass.states["binary_sensor.rain"] = { entity_id: "binary_sensor.rain", state: rain, attributes: {} } as never;
+    const w = weatherState(hass, "weather.home", "binary_sensor.rain")!;
+    assert.equal(measuredCondition(hass, condition, "binary_sensor.rain"), w.condition);
+    return w;
+  };
+  const dry = { rainy: "cloudy", pouring: "cloudy", hail: "cloudy", "lightning-rainy": "lightning", "snowy-rainy": "snowy" };
+  const wet = { lightning: "lightning-rainy", snowy: "snowy-rainy" };
+  const rains = ["rainy", "pouring", "hail", "lightning-rainy", "snowy-rainy"];
+  for (const condition of WEATHER_CONDITIONS) {
+    assert.equal(measured(condition, "off").condition, dry[condition as keyof typeof dry] ?? condition, `${condition}, dry`);
+    assert.equal(measured(condition, "on").condition, wet[condition as keyof typeof wet] ?? (rains.includes(condition) ? condition : "rainy"), `${condition}, rain`);
+    // no sensor, or a sensor without a value: the weather entity decides
+    for (const none of [null, "unavailable", "unknown"]) assert.equal(measured(condition, none).condition, condition);
+    // the 3D view has rain exactly when the sensor has it
+    assert.equal(measured(condition, "off").rain, 0);
+    assert.ok(measured(condition, "on").rain > 0);
+  }
+  assert.equal(measured("lightning-rainy", "off").lightning, true);
+  assert.equal(measured("snowy-rainy", "off").snow, 0.5);
 });

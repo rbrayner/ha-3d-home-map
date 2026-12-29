@@ -4,6 +4,15 @@ A version has two parts: the version of the original, then ours. `4.3.1+home.2` 
 release from NeonPlan 3D 4.3.1. [The changelog of the original](docs/upstream/CHANGELOG.md)
 has the changes before ours.
 
+## 4.3.1+home.9
+
+- With a [rain sensor](https://github.com/rbrayner/ha-3d-home-map/blob/main/docs/card-options.md#the-rain-from-a-sensor)
+  in the plan, the weather panel says the same as the map. Before, the panel had the rain of the
+  forecast, also when the sensor was dry. Without a rain sensor, nothing changes.
+- The map follows the rain sensor also when the rain warning is off.
+
+`robot_room.zip` has no change.
+
 ## 4.3.1+home.8
 
 - The moon moves each minute. Before, it moved only when an entity of the plan changed.

@@ -152,6 +152,9 @@ The card option `weather_panel` is our own (`frontend/src/weather-panel.ts` and
 
 - `frontend/src/card.ts`, `frontend/src/card-config.ts`, `frontend/src/weather.ts`: the option, and
   the list of the conditions.
+- `frontend/src/weather.ts`, `frontend/src/weather.test.ts`, `frontend/src/watched.ts`: the rain sensor
+  of the plan (`rain_entity`, from the original) also corrects the condition of the panel, and the map
+  follows the sensor when the rain warning is off.
 - `frontend/src/i18n.ts`, `frontend/lang/pt.json`: its texts, in English, German, and Portuguese.
 - `frontend/src/timetravel/live.ts`, `custom_components/neonplan3d/timetravel_rows.py`,
   `tests/test_timetravel.py`: the past has the temperature and the humidity of the weather.

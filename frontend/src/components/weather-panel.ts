@@ -15,6 +15,7 @@ export class Fp3dWeatherPanel extends LitElement {
     hass: { attribute: false },
     options: { attribute: false },
     entity: { attribute: false },
+    rain: { attribute: false },
     replay: { attribute: false },
     _open: { state: true },
     _forecast: { state: true },
@@ -24,6 +25,8 @@ export class Fp3dWeatherPanel extends LitElement {
   declare options: WeatherPanelOptions;
   /** The weather entity, or null for a home without one. */
   declare entity: string | null;
+  /** The rain sensor of the plan: the panel and the 3D view say the same. */
+  declare rain: string | null;
   /** Time travel: the past has no forecast. */
   declare replay: ReplayInfo | null;
   private declare _open: boolean;
@@ -37,6 +40,7 @@ export class Fp3dWeatherPanel extends LitElement {
   constructor() {
     super();
     this.entity = null;
+    this.rain = null;
     this.replay = null;
     this._open = false;
     this._forecast = null;
@@ -79,7 +83,7 @@ export class Fp3dWeatherPanel extends LitElement {
   }
 
   protected render() {
-    const model = weatherPanelModel(this.hass, this.options, this.entity);
+    const model = weatherPanelModel(this.hass, this.options, this.entity, this.rain);
     if (!model) return nothing;
     const hours = this.wanted() ? forecastHours(this.hass, this._forecast, Date.now()) : [];
     const more = this._open && (hours.length || model.details.length || model.source);

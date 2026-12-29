@@ -20,6 +20,17 @@ test("the panel has the condition and the temperature of the weather entity", ()
   assert.deepEqual(model(), { condition: "Rainy", icon: "🌧️", outside: "25°", inside: null, details: ["Humidity 82%", "Wind 20 km/h"], source: "Data from an institute" });
 });
 
+test("with a rain sensor, the panel says the same as the map", () => {
+  const panel = (rain: string) => {
+    const h = { ...hass, states: { ...hass.states, "sensor.rain": state(rain, { unit_of_measurement: "mm/h" }) } } as HomeAssistant;
+    const m = weatherPanelModel(h, {}, "weather.home", "sensor.rain");
+    return [m?.condition, m?.icon, m?.outside];
+  };
+  assert.deepEqual(panel("0"), ["Cloudy", "☁️", "25°"]);
+  assert.deepEqual(panel("3"), ["Rainy", "🌧️", "25°"]);
+  assert.deepEqual(panel("unavailable"), ["Rainy", "🌧️", "25°"]);
+});
+
 test("each person selects the sensor of the inside, and its name", () => {
   assert.deepEqual(model({ inside: "sensor.lounge" })?.inside, { name: "Lounge temperature", value: "23°" });
   assert.deepEqual(model({ inside: "sensor.lounge", inside_name: "Lounge" })?.inside, { name: "Lounge", value: "23°" });

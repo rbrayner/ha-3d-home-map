@@ -77,6 +77,7 @@ weather_panel:
 | `outside` | Your own sensor of the temperature outside. It has priority over the weather entity. |
 
 - `weather_panel: true` shows the panel without a sensor.
+- With [a rain sensor](#the-rain-from-a-sensor), the condition has the measured rain.
 - The condition and the next hours come from `weather_entity`. Default: the entity of the plan, or the
   first weather entity of Home Assistant.
 - **Which service is it?** The one that you add to Home Assistant, for example
@@ -117,8 +118,10 @@ own weather station**. This is the setting `rain_entity` of the plan, not an opt
 - A gauge often gives the rain of 10 minutes, in mm. Multiply it by 6 to get mm/h, for example with a
   template sensor.
 - Make the sensor not available when its last report is old. Then the weather entity decides again.
-- The sensor decides only the rain. The snow, the fog, the clouds, the lightning, and the text of the
-  weather panel stay from the weather entity. When the sensor measures rain, the sky is also cloudy.
+- The weather panel says the same as the map. If the sensor is dry and the forecast is "Rainy", the
+  panel has "Cloudy". If the sensor measures rain, the panel has the rain too.
+- The sensor decides only the rain. The snow, the fog, the clouds, the lightning, and the next hours of
+  the panel stay from the weather entity. When the sensor measures rain, the sky is also cloudy.
 
 ### Stop the weather
 

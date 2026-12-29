@@ -727,6 +727,7 @@ export class Floorplan3dCard extends LitElement {
               .hass=${this.tt.hass(this.shownHass)}
               .options=${weatherPanelOptions(c.weather_panel)}
               .entity=${weatherEntity(this.shownHass, c.weather_entity ?? b.settings.weather_entity)}
+              .rain=${b.settings.rain_entity ?? null}
               .replay=${this.tt.session?.replay ?? null}
               @resize=${() => this.requestUpdate()}
             ></fp3d-weather-panel>`

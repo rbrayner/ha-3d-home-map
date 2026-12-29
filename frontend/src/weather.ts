@@ -63,6 +63,18 @@ export function stationRain(hass: HomeAssistant, entity: string | null | undefin
   return Math.min(1, 0.3 + mmh / 10);
 }
 
+/**
+ * The condition, with the rain of a sensor of one's own: the forecast says rain and the sensor is dry, or the reverse.
+ * Snow and lightning stay, because a rain sensor does not measure them. Without a value of the sensor, nothing changes.
+ */
+export function measuredCondition(hass: HomeAssistant, condition: string, rainEntity: string | null | undefined): string {
+  const station = stationRain(hass, rainEntity);
+  const base = CONDITIONS[condition];
+  if (station === null || !base || station > 0 === (base.rain ?? 0) > 0) return condition;
+  if (station > 0) return base.lightning ? "lightning-rainy" : base.snow ? "snowy-rainy" : "rainy";
+  return base.lightning ? "lightning" : base.snow ? "snowy" : "cloudy";
+}
+
 /** Entities that can tell rain: rain sensors (moisture, rain) and rain rates (…/h, precipitation intensity). */
 export function isRainSource(hass: HomeAssistant, id: string): boolean {
   const st = hass.states[id];
@@ -91,7 +103,7 @@ export function weatherState(hass: HomeAssistant, entity: string | null, rainEnt
   if (station !== null && station > 0) cloud = Math.max(cloud, 0.85);
   return {
     entity: st.entity_id,
-    condition: st.state,
+    condition: measuredCondition(hass, st.state, rainEntity),
     rain: station ?? base.rain ?? 0,
     snow: base.snow ?? 0,
     fog: base.fog ?? 0,
