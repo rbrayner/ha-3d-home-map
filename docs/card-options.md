@@ -100,6 +100,28 @@ The weather is also around the house. In the original, this needs a paid add-on.
 | `fog` | Fog on the ground. Set it to on in the editor first. |
 | `windy`, `windy-variant` | The rain, the snow, and the clouds move faster |
 
+### The rain from a sensor
+
+The weather entity is often a forecast for a large area. So the map can have rain while your home is
+dry. If you have a sensor that measures the rain, select it in the editor: **Settings → Rain from your
+own weather station**. This is the setting `rain_entity` of the plan, not an option of the card.
+
+| Your sensor | On the map |
+|---|---|
+| A `binary_sensor` for rain or moisture | Rain while it is on |
+| A `sensor` with a rate, in mm/h or in/h | Rain above 0.1 mm/h. More rain with a higher rate. |
+| None (the default), or the sensor is not available | The weather entity decides |
+
+- The sensor can be a rain gauge at home, or a public station near you: each integration of Home
+  Assistant that gives one of these two sensors is good. The map contacts no host for it.
+- A gauge often gives the rain of 10 minutes, in mm. Multiply it by 6 to get mm/h, for example with a
+  template sensor.
+- Make the sensor not available when its last report is old. Then the weather entity decides again.
+- The sensor decides only the rain. The snow, the fog, the clouds, the lightning, and the text of the
+  weather panel stay from the weather entity. When the sensor measures rain, the sky is also cloudy.
+
+### Stop the weather
+
 `weather: false` stops all of this (default: `true`). In the editor, **Settings → Weather effects in
 3D** stops each effect alone. With `quality: low`, or on a slow device, only the clouds stay, and
 they do not move. A device that asks for less motion has no lightning.
